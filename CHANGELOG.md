@@ -8,6 +8,22 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.13.0] - 2026-11-30
+### Added
+- **Finery:** trails for your walk, monuments in marble, bronze, jade, obsidian or gold, level frames and chest bursts (#109).
+- **Workshop:** shards from relics found again become a falling star, a seeker's compass and a golden key (#81).
+- **Events of the week:** each week bends one rule, from a gold rush to a starfall of rare chests.
+- **Expeditions:** a far goal with camps on the way and a rare relic at the end (#110).
+### Fixed
+- **The "?" over chests stays upright on a turned map** (#107).
+- **Today's distance keeps up with the walk** (#101).
+<!-- tg
+В лавке новая комната «Убранство»: следы прогулки, памятники из мрамора, бронзы, нефрита, обсидиана и золота, рамки уровня и вспышки сундуков.
+Мастерская: из осколков повторных реликвий и золота делаются падающая звезда, компас искателя и золотой ключ.
+Каждую неделю новое событие, а в лавке карт появились экспедиции: далёкая цель, лагеря по пути и редкая реликвия в конце.
+Знак «?» больше не переворачивается на повёрнутой карте, а пройденное за день больше не отстаёт от прогулки.
+-->
+
 ## [1.12.1] - 2026-11-23
 ### Changed
 - **Monuments pay back:** each level brings XP worth half its price, levels raised before too; pilgrimages grow without a ceiling (#85).
