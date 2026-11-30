@@ -131,6 +131,8 @@ object DemoSeed {
                 settings.update { it.copy(sites = it.sites + (sector to app.fogwalk.domain.Monuments.Site(la + 0.0012, lo - 0.0015, "Here my road began"))) }
             }
         }
+        // Shards for the workshop, given once.
+        dao.grant(Entry(app.fogwalk.domain.Shards.tag("demo:shards", 60), System.currentTimeMillis() - 3_600_000, 0, 0))
         // The fox walks the demo's map.
         val fox = app.fogwalk.domain.Companions.key("fox")
         settings.update {
@@ -138,6 +140,10 @@ object DemoSeed {
                 treasure = it.treasure ?: app.fogwalk.domain.Treasures.place(System.currentTimeMillis(), 0, lat, lon) { a, b -> fog.exploredAround(a, b, 120.0) },
                 rumor = it.rumor?.takeIf { r -> r.week == week } ?: rumor,
                 race = it.race ?: raced?.let { w -> app.fogwalk.domain.Race(w, 0, 0) },
+                // A short expedition under way, its first camp behind.
+                expedition = it.expedition ?: app.fogwalk.domain.Expeditions.plan(System.currentTimeMillis(), 0, lat, lon, LocalDate.now().toEpochDay()) { a, b ->
+                    fog.exploredAround(a, b, 300.0)
+                }.let { x -> x.copy(reached = 1) },
                 altars = maxOf(it.altars, 2),
                 // Three altars standing a short walk off, ready to close, so the map shows the ring and its button (#80, #83).
                 ring = it.ring.ifEmpty {

@@ -166,6 +166,7 @@ object Alarms {
             )
             is GameEvent.Beacon -> notify(context, ID_BEACON, context.getString(R.string.beacon_reached), app.fogwalk.ui.shrineReached(context, e.kind, e.gift), "map")
             is GameEvent.Pilgrim -> notify(context, ID_BEACON, context.getString(R.string.pilgrim_title), context.getString(R.string.pilgrim_done, content.sectorName(e.sector), e.xp), "map")
+            is GameEvent.Camp -> notify(context, ID_BEACON, context.getString(R.string.expedition_title), context.getString(R.string.expedition_camp, e.index, e.of, e.xp), "map")
             else -> Unit
         }
     }

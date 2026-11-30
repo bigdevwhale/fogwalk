@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +59,9 @@ import androidx.compose.ui.unit.sp
 import app.fogwalk.R
 import app.fogwalk.container
 import app.fogwalk.domain.Companions
+import app.fogwalk.domain.Expeditions
+import app.fogwalk.domain.Looks
+import app.fogwalk.domain.Workshop
 import app.fogwalk.domain.Gear
 import app.fogwalk.domain.Hook
 import app.fogwalk.domain.Monuments
@@ -89,11 +93,12 @@ import kotlinx.coroutines.withContext
 /** The merchant's rooms: one shown at a time, each under its own painted banner. */
 private enum class Ware(val chip: Int, val note: Int, @DrawableRes val banner: Int, @DrawableRes val sign: Int) {
     LOOKS(R.string.shop_to_looks, R.string.shop_looks_note, R.drawable.banner_looks, R.drawable.companion_hedgehog),
+    FINERY(R.string.shop_to_finery, R.string.shop_finery_note, R.drawable.banner_looks, R.drawable.ui_sparkles),
     CHARMS(R.string.shop_to_boosts, R.string.shop_boosts_note, R.drawable.banner_charms, R.drawable.item_seeing_stone),
+    WORKSHOP(R.string.shop_to_workshop, R.string.shop_workshop_note, R.drawable.banner_shop, R.drawable.relic_hourglass),
     MAPS(R.string.shop_to_treasure, R.string.shop_treasure_note, R.drawable.banner_maps, R.drawable.item_map_seeker),
     GEAR(R.string.shop_to_gear, R.string.shop_gear_note, R.drawable.banner_gear, R.drawable.gear_boots),
     MONUMENTS(R.string.shop_to_monuments, R.string.shop_monuments_note, R.drawable.banner_monuments, R.drawable.monument_2),
-    TAVERN(R.string.shop_to_tavern, R.string.shop_tavern_note, R.drawable.banner_tavern, R.drawable.item_rumor),
 }
 
 /**
@@ -112,13 +117,18 @@ private class Offer(
     val active: Boolean = false,
     val act: Pair<String, () -> Unit>? = null,
     val buy: (() -> Unit)? = null,
+    /** Shards asked on top of the gold, for the workshop's things, and whether there are that many. */
+    val shards: Int? = null,
+    val shardsEnough: Boolean = true,
 )
 
 @Composable
 fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     var ware by rememberSaveable { mutableStateOf(Ware.LOOKS) }
+    // The finery room shows one kind of look at a time, so its two dozen don't make one long scroll.
+    var kind by rememberSaveable { mutableStateOf(Looks.Kind.TRAIL) }
     var open by remember { mutableStateOf<String?>(null) }
-    val offers = offers(data, ware)
+    val offers = offers(data, ware).filter { ware != Ware.FINERY || it.key.startsWith(kind.prefix + ":") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Banner(ware.banner, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -128,7 +138,10 @@ fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                     Spacer(Modifier.height(2.dp))
                     Text(stringResource(ware.note), style = UType.Small.copy(color = Color(0xEEFFF6E0), fontSize = 13.sp), maxLines = 3)
                 }
-                Coins(data.coins, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                Column(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Coins(data.coins, Modifier)
+                    if (ware == Ware.WORKSHOP) ShardsChip(data.shards)
+                }
             }
             // The rooms as painted signs, all in sight at once; the one open sits larger in a gold ring.
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -136,7 +149,7 @@ fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                     val on = w == ware
                     val name = stringResource(w.chip)
                     Box(
-                        Modifier.size(if (on) 58.dp else 50.dp).clip(CircleShape)
+                        Modifier.size(if (on) 50.dp else 40.dp).clip(CircleShape)
                             .background(if (on) U.c.goldSoft else U.c.surface)
                             .border(if (on) 2.5.dp else 1.dp, if (on) U.c.gold else U.c.gilt.copy(alpha = 0.6f), CircleShape)
                             .clickable { ware = w },
@@ -144,16 +157,22 @@ fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                     ) {
                         androidx.compose.foundation.Image(
                             androidx.compose.ui.res.painterResource(w.sign), name,
-                            Modifier.size(if (on) 44.dp else 36.dp).graphicsLayer(alpha = if (on) 1f else 0.85f),
+                            Modifier.size(if (on) 38.dp else 30.dp).graphicsLayer(alpha = if (on) 1f else 0.85f),
                         )
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.padding(horizontal = 12.dp)) {
+                if (ware == Ware.FINERY) KindTabs(kind) { kind = it }
                 if (ware == Ware.MAPS) ActiveTreasure(data)
+                if (ware == Ware.MAPS) ActiveExpedition(data)
+                if (ware == Ware.WORKSHOP) WorkshopNote(data)
                 if (ware == Ware.MONUMENTS && offers.isEmpty()) Text(stringResource(R.string.monuments_none), style = UType.Muted, modifier = Modifier.padding(6.dp))
-                offers.groupBy { it.key.substringBefore(':') }.forEach { (_, group) ->
+                offers.groupBy { it.key.substringBefore(':') }.forEach { (prefix, group) ->
+                    sectionTitle(prefix)?.let { title ->
+                        Text(title, style = UType.Strong.copy(fontSize = 16.sp), modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
+                    }
                     group.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             row.forEach { o -> Tile(o, data.coins, Modifier.weight(1f)) { open = o.key } }
@@ -165,6 +184,67 @@ fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         }
     }
     offers.firstOrNull { it.key == open }?.let { o -> OfferSheet(o, data.coins) { open = null } }
+}
+
+/** A heading over a part of a room, where the room holds more than one kind of thing. */
+@Composable
+private fun sectionTitle(prefix: String): String? = when (prefix) {
+    "expedition" -> stringResource(R.string.expeditions)
+    "tavern" -> stringResource(R.string.shop_to_tavern)
+    else -> null
+}
+
+/** The kinds of finery as tabs: the trail, the stone, the frame, the burst. */
+@Composable
+private fun KindTabs(kind: Looks.Kind, onPick: (Looks.Kind) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(CircleShape).background(U.c.surface2).padding(3.dp)) {
+        Looks.Kind.entries.forEach { k ->
+            val on = k == kind
+            Box(
+                Modifier.weight(1f).clip(CircleShape).background(if (on) U.c.accent else Color.Transparent)
+                    .clickable { onPick(k) }.padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(
+                        when (k) {
+                            Looks.Kind.TRAIL -> R.string.looks_tab_trail
+                            Looks.Kind.STONE -> R.string.looks_tab_stone
+                            Looks.Kind.FRAME -> R.string.looks_tab_frame
+                            Looks.Kind.BURST -> R.string.looks_tab_burst
+                        }
+                    ),
+                    style = UType.Strong.copy(fontSize = 14.sp, color = if (on) Color.White else U.c.muted), maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** The shards at hand, beside the purse in the workshop. */
+@Composable
+private fun ShardsChip(shards: Int) {
+    Row(Modifier.clip(CircleShape).background(U.c.surface.copy(alpha = 0.92f)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        ArtImage(R.drawable.ui_gem, Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("%,d".format(shards), style = UType.Strong.copy(color = U.c.violet))
+    }
+}
+
+/** Where shards come from, the golden key at work, and the craftsmen's week when it is on. */
+@Composable
+private fun WorkshopNote(data: GameData) {
+    UCard(Modifier.padding(bottom = 10.dp)) {
+        Text(stringResource(R.string.shards_where), style = UType.Muted)
+        if (data.settings.luck > 0) {
+            Spacer(Modifier.height(6.dp))
+            Text(pluralStringResource(R.plurals.luck_on, data.settings.luck, data.settings.luck), style = UType.Strong.copy(color = U.c.gold, fontSize = 14.sp))
+        }
+        if (data.event == app.fogwalk.domain.WeekEvent.CRAFTSMEN) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.workshop_half), style = UType.Strong.copy(color = U.c.accent, fontSize = 14.sp))
+        }
+    }
 }
 
 /** The purse in the banner's corner. */
@@ -192,9 +272,10 @@ private fun Tile(o: Offer, coins: Int, modifier: Modifier, onClick: () -> Unit) 
         o.level?.let { (l, max) -> Pips(l, max) }
         Spacer(Modifier.height(4.dp))
         when {
-            o.price != null -> Price(o.price, coins >= o.price)
+            o.price != null -> Price(o.price, coins >= o.price && o.shardsEnough, o.shards)
             o.status != null -> Text(o.status, style = UType.Small.copy(color = if (o.active) U.c.accent else U.c.muted), maxLines = 1)
         }
+        if (o.price != null && o.status != null) Text(o.status, style = UType.Small.copy(color = U.c.muted), maxLines = 1)
     }
 }
 
@@ -220,14 +301,23 @@ private fun OfferSheet(o: Offer, coins: Int, onClose: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             when {
                 o.price != null && o.buy != null -> {
-                    val enough = coins >= o.price
+                    val enough = coins >= o.price && o.shardsEnough
                     PrimaryButton(
-                        stringResource(R.string.shop_buy_for, o.price), { o.buy.invoke(); onClose() }, Modifier.fillMaxWidth(),
+                        if (o.shards != null) stringResource(R.string.craft_for, o.price, o.shards) else stringResource(R.string.shop_buy_for, o.price),
+                        { o.buy.invoke(); onClose() }, Modifier.fillMaxWidth(),
                         enabled = enough, color = U.c.accent,
                     )
-                    if (!enough) {
+                    if (coins < o.price) {
                         Spacer(Modifier.height(6.dp))
                         Text(stringResource(R.string.shop_short_by, o.price - coins), style = UType.Small)
+                    } else if (!o.shardsEnough) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.no_shards), style = UType.Small)
+                    }
+                    // The workshop's things can be made and used from the same sheet.
+                    if (o.act != null) {
+                        Spacer(Modifier.height(10.dp))
+                        PrimaryButton(o.act.first, { o.act.second(); onClose() }, Modifier.fillMaxWidth(), color = U.c.ink)
                     }
                 }
                 o.act != null -> PrimaryButton(o.act.first, { o.act.second(); onClose() }, Modifier.fillMaxWidth(), color = U.c.accent)
@@ -287,6 +377,41 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
                 )
             }
         }
+        Ware.FINERY -> {
+            Looks.Kind.entries.forEach { kind ->
+                Looks.of(kind).forEach { look ->
+                    val has = Looks.owns(look, s.owned)
+                    val on = s.look(kind) == look.id
+                    val select = { container.scope.launch { container.settings.update { it.copy(looks = it.looks + (kind.prefix to look.id)) } }; Unit }
+                    out += Offer(
+                        look.key, lookName(look), if (on) selected else if (has) owned else null,
+                        lookText(look) + "\n\n" + stringResource(R.string.shop_styles_note), if (has) null else look.price,
+                        art = { m -> Box(m, contentAlignment = Alignment.Center) { LookPreview(look, data) } },
+                        active = on, act = if (has && !on) choose to select else null,
+                        buy = { buy("look:${look.key}", look.price) { container.settings.update { it.copy(owned = it.owned + look.key, looks = it.looks + (kind.prefix to look.id)) } } },
+                    )
+                }
+            }
+        }
+        Ware.WORKSHOP -> {
+            val use = stringResource(R.string.craft_use)
+            val full = stringResource(R.string.craft_full)
+            Workshop.recipes.forEach { r ->
+                val have = s.bag[r.id] ?: 0
+                val (shards, gold) = Workshop.cost(r, data.week)
+                val canMake = have < Workshop.MAX
+                val enoughShards = data.shards >= shards
+                out += Offer(
+                    "craft:${r.id}", craftName(r.id), if (have > 0) stringResource(R.string.craft_have, have) else null,
+                    craftText(r.id) + "\n\n" + stringResource(R.string.craft_cost, gold, shards, data.shards) +
+                        (if (!canMake) "\n" + full else ""),
+                    if (canMake) gold else null, art(craftArt(r.id)),
+                    act = if (have > 0) use to { container.scope.launch { useCrafted(context, r.id) }; Unit } else null,
+                    buy = { container.scope.launch { report(context, container.explorer.craft(r.id)) } },
+                    shards = shards, shardsEnough = enoughShards,
+                )
+            }
+        }
         Ware.CHARMS -> {
             val now = System.currentTimeMillis()
             val boost = app.fogwalk.domain.Bonds.boostMs(s)
@@ -338,6 +463,28 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
                     buy = { container.scope.launch { report(context, container.explorer.buyTreasure(i)) } },
                 )
             }
+            // Expeditions: far goals with camps on the way, walked over days.
+            val busy = s.expedition != null
+            val tierNames = listOf(R.string.expedition_0, R.string.expedition_1, R.string.expedition_2)
+            val tierArt = listOf(R.drawable.ui_road, R.drawable.ui_mountain, R.drawable.ui_globe)
+            Expeditions.tiers.forEachIndexed { i, t ->
+                out += Offer(
+                    "expedition:$i", stringResource(tierNames[i]), if (busy) stringResource(R.string.expedition_busy) else null,
+                    stringResource(
+                        R.string.expedition_text, app.fogwalk.ui.distance(t.km * 1000, imperial), t.days, Expeditions.CAMPS - 1,
+                        c.relicOf(t.rarity), t.shards, t.xp + (Expeditions.CAMPS - 1) * t.campXp, t.coins,
+                    ),
+                    if (busy) null else t.price, art(tierArt[i]),
+                    buy = { container.scope.launch { report(context, container.explorer.buyExpedition(i)) } },
+                )
+            }
+            // The tavern keeper's rumour, after the maps: a word on where the week's best chest nearby lies.
+            val heard = s.rumor?.week == data.week
+            out += Offer(
+                "tavern:rumor", stringResource(R.string.rumor), if (heard) stringResource(R.string.shop_heard) else null,
+                stringResource(if (heard) R.string.rumor_heard else R.string.rumor_text), if (heard) null else Rumors.PRICE, art(Art.RUMOR),
+                buy = { container.scope.launch { report(context, container.explorer.hearRumor()) } },
+            )
         }
         Ware.GEAR -> {
             val imperial = s.units == app.fogwalk.data.Units.IMPERIAL
@@ -367,7 +514,9 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
                 .sortedWith(compareByDescending<Long> { data.monuments[it] ?: 0 }.thenByDescending { data.share(it) })
                 .forEach { sector ->
                     val level = data.monuments[sector] ?: 0
-                    val tier = Sprites.ids["monument_${Monuments.tier(maxOf(level, 1))}"]!!
+                    // Raised ones in the stone the walker chose (#109).
+                    val stone = if (level > 0) s.look(Looks.Kind.STONE) else "stone"
+                    val tier = Sprites.ids.getValue(Sprites.monument(stone, Monuments.tier(maxOf(level, 1))))
                     out += Offer(
                         "land:$sector", c.sectorName(sector),
                         if (level > 0) stringResource(R.string.monument_level, level) else null,
@@ -389,16 +538,76 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
                     )
                 }
         }
-        Ware.TAVERN -> {
-            val heard = s.rumor?.week == data.week
-            out += Offer(
-                "tavern:rumor", stringResource(R.string.rumor), if (heard) stringResource(R.string.shop_heard) else null,
-                stringResource(if (heard) R.string.rumor_heard else R.string.rumor_text), if (heard) null else Rumors.PRICE, art(Art.RUMOR),
-                buy = { container.scope.launch { report(context, container.explorer.hearRumor()) } },
-            )
-        }
     }
     return out
+}
+
+/** The expedition under way: its camps reached, days left, and a way to turn back. */
+@Composable
+private fun ActiveExpedition(data: GameData) {
+    val x = data.settings.expedition ?: return
+    val container = LocalContext.current.container
+    val names = listOf(R.string.expedition_0, R.string.expedition_1, R.string.expedition_2)
+    val left = Expeditions.daysLeft(x, data.today)
+    UCard(Modifier.padding(bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ArtImage(listOf(R.drawable.ui_road, R.drawable.ui_mountain, R.drawable.ui_globe)[x.tier], Modifier.size(52.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.expedition_active, stringResource(names[x.tier])), style = UType.Strong)
+                Text(
+                    stringResource(R.string.expedition_progress, x.reached, x.camps.size) + " · " + pluralStringResource(R.plurals.days_left, left, left),
+                    style = UType.Muted,
+                )
+                Text(
+                    stringResource(R.string.expedition_drop), style = UType.Button.copy(color = U.c.danger),
+                    modifier = Modifier.clip(U.RSm).clickable { container.explorer.dropExpedition() }.padding(vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Uses one [id] from the bag, and says how it went. */
+private suspend fun useCrafted(context: android.content.Context, id: String) {
+    val explorer = context.container.explorer
+    val b = when (id) {
+        "star" -> explorer.useStar()
+        "compass" -> explorer.useCompass()
+        else -> explorer.useKey()
+    }
+    val text = when {
+        b == Bought.NO_FIX && id == "star" -> R.string.star_no_fix
+        b == Bought.NO_FIX -> R.string.need_fix
+        b == Bought.NOTHING -> R.string.compass_nothing
+        b == Bought.OK && id == "compass" -> R.string.compass_set
+        b == Bought.OK && id == "key" -> R.string.key_turned
+        b == Bought.OK && id == "star" -> R.string.star_used
+        else -> return
+    }
+    withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+}
+
+@Composable
+private fun craftName(id: String): String = stringResource(
+    when (id) {
+        "star" -> R.string.craft_star
+        "compass" -> R.string.craft_compass
+        else -> R.string.craft_key
+    }
+)
+
+@Composable
+private fun craftText(id: String): String = when (id) {
+    "star" -> stringResource(R.string.craft_star_text, Workshop.STAR_M.toInt())
+    "compass" -> stringResource(R.string.craft_compass_text, (Workshop.COMPASS_M / 1000).toInt())
+    else -> stringResource(R.string.craft_key_text)
+}
+
+private fun craftArt(id: String): Int = when (id) {
+    "star" -> R.drawable.relic_comet_tail
+    "compass" -> R.drawable.relic_compass
+    else -> R.drawable.relic_moon_key
 }
 
 /** The treasure map being followed, with a way to throw it away. */
@@ -459,16 +668,23 @@ private suspend fun report(context: android.content.Context, b: Bought) {
         Bought.NO_FIX -> R.string.need_fix
         Bought.NOTHING -> R.string.rumor_nothing
         Bought.FAR -> R.string.hook_far
+        Bought.NO_SHARDS -> R.string.no_shards
     }
     withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
 }
 
 @Composable
-private fun Price(price: Int, affordable: Boolean) {
+private fun Price(price: Int, affordable: Boolean, shards: Int? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         CoinIcon(Modifier.size(13.dp), if (affordable) U.c.gold else U.c.faint)
         Spacer(Modifier.width(4.dp))
         Text("%,d".format(price), style = UType.Strong.copy(fontSize = 14.sp, color = if (affordable) U.c.gold else U.c.faint))
+        if (shards != null) {
+            Spacer(Modifier.width(8.dp))
+            ArtImage(R.drawable.ui_gem, Modifier.size(13.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(shards.toString(), style = UType.Strong.copy(fontSize = 14.sp, color = U.c.violet))
+        }
     }
 }
 

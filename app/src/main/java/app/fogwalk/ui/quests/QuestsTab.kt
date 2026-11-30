@@ -132,6 +132,7 @@ fun QuestsTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         }
 
         if (board == 1) {
+            data.event?.let { EventCard(it, data.today) }
             SectionTitle(stringResource(R.string.quests_week_quest))
             QuestCard(data.weekly, data, imperial, weekly = true)
             SectionTitle(stringResource(R.string.oath_title))
@@ -156,6 +157,36 @@ fun QuestsTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                         go.tab(Tab.MAP)
                     }
                 } else null)
+            }
+        }
+    }
+}
+
+/** The week's event: what it bends and how long it lasts. */
+@Composable
+private fun EventCard(e: app.fogwalk.domain.WeekEvent, today: Long) {
+    val (art, title, text) = when (e) {
+        app.fogwalk.domain.WeekEvent.CLEAR_SKY -> Triple(R.drawable.ui_sun, R.string.event_clear, R.string.event_clear_text)
+        app.fogwalk.domain.WeekEvent.GOLD_RUSH -> Triple(R.drawable.ui_pouch, R.string.event_gold, R.string.event_gold_text)
+        app.fogwalk.domain.WeekEvent.STARFALL -> Triple(R.drawable.ui_star, R.string.event_starfall, R.string.event_starfall_text)
+        app.fogwalk.domain.WeekEvent.PILGRIMS -> Triple(R.drawable.shrine_gold, R.string.event_pilgrims, R.string.event_pilgrims_text)
+        app.fogwalk.domain.WeekEvent.CURIOS -> Triple(R.drawable.ui_cabinet, R.string.event_curios, R.string.event_curios_text)
+        app.fogwalk.domain.WeekEvent.CRAFTSMEN -> Triple(R.drawable.relic_hourglass, R.string.event_craftsmen, R.string.event_craftsmen_text)
+    }
+    val left = app.fogwalk.domain.WeekEvents.daysLeft(today)
+    Spacer(Modifier.height(14.dp))
+    UCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(U.c.goldSoft), contentAlignment = Alignment.Center) {
+                app.fogwalk.ui.ArtImage(art, Modifier.size(40.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.event_of_week).uppercase(), style = UType.Eyebrow.copy(color = U.c.gold))
+                Text(stringResource(title), style = UType.Strong.copy(fontSize = 17.sp))
+                Text(stringResource(text), style = UType.Muted)
+                Spacer(Modifier.height(4.dp))
+                Text(pluralStringResource(R.plurals.event_left, left, left), style = UType.Small)
             }
         }
     }

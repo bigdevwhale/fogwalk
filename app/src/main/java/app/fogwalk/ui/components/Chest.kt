@@ -70,7 +70,7 @@ import kotlin.math.sin
  * many of its relic had been found with this one, for the stars.
  */
 @Composable
-fun ChestDialog(find: Find, owned: Set<String>, copies: Int, onDismiss: () -> Unit) {
+fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "confetti", onDismiss: () -> Unit) {
     val rarity = Rarity.entries[find.rarity]
     val color = rarityColor(rarity).first
     val c = content()
@@ -100,6 +100,7 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, onDismiss: () -> Un
                 // Treasure maps and kept oaths open the same way, under their own names.
                 val (eyebrow, title) = when {
                     find.key.startsWith("t:") -> stringResource(R.string.treasure_found) to stringResource(R.string.treasure_one)
+                    find.key.startsWith("x:") -> stringResource(R.string.expedition_goal_reached) to stringResource(R.string.expedition_title)
                     find.key.startsWith("o:") -> stringResource(R.string.oath_kept) to stringResource(R.string.oath_title)
                     find.key.startsWith("st:") || find.key.startsWith("rf:") -> stringResource(R.string.road_title) to stringResource(R.string.road_relic)
                     else -> stringResource(R.string.cache_opened) to stringResource(R.string.cache_of, c.rarity(rarity))
@@ -159,7 +160,7 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, onDismiss: () -> Un
                 }
                 if (!open) Spacer(Modifier.height(80.dp))
             }
-            if (open) Confetti(find.key, Modifier.matchParentSize())
+            if (open) Confetti(find.key, Modifier.matchParentSize(), style = burst)
         }
     }
 }

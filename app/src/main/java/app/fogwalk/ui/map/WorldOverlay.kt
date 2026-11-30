@@ -95,6 +95,13 @@ class Scene(
     val monuments: Map<Long, Int> = emptyMap(),
     /** Where monuments stand, by land; one without a site stands at its land's heart. */
     val sites: Map<Long, app.fogwalk.domain.Monuments.Site> = emptyMap(),
+    /** The chest the seeker's compass points to, shown through the mist like the rumoured one. */
+    val compass: String? = null,
+    /** The looks worn: the trail's and the monuments' stone (#109). */
+    val trailStyle: String = "ink",
+    val stone: String = "stone",
+    /** The expedition under way, its camps on the map. */
+    val expedition: app.fogwalk.domain.Expedition? = null,
 )
 
 /**
@@ -189,7 +196,8 @@ class WorldOverlay(
         val t = System.currentTimeMillis()
         drawMonuments(c, s, mx0, mx1, my0, my1)
         drawTreasure(c, s)
-        drawTrail(c, s)
+        drawExpedition(c, s, t)
+        drawTrail(c, s, t)
         drawRace(c, s, t)
         drawRing(c, s, t)
         drawReach(c, s)
@@ -384,7 +392,11 @@ class WorldOverlay(
         text.color = s.gold
         text.textSize = 20 * d
         text.setShadowLayer(4 * d, 0f, 0f, 0x88FFFFFF.toInt())
+        // Upright on a turned map, not a «¿» (#107).
+        c.save()
+        c.rotate(-turn, x, y)
         c.drawText("?", x, y + 7 * d, text)
+        c.restore()
         text.clearShadowLayer()
         hits += Pick.OfTreasure to floatArrayOf(x, y)
     }
@@ -579,19 +591,66 @@ class WorldOverlay(
         stroke.pathEffect = null
     }
 
-    private fun drawTrail(c: Canvas, s: Scene) {
+    /** The walk so far, in the trail the walker wears (#109). */
+    private fun drawTrail(c: Canvas, s: Scene, t: Long) {
         if (s.trail.size < 2) return
         path.reset()
         s.trail.forEachIndexed { i, (lat, lon) ->
             if (i == 0) path.moveTo(sx(lon), sy(lat)) else path.lineTo(sx(lon), sy(lat))
         }
-        stroke.strokeWidth = 4 * density
+        LookArt.trail(c, path, s.trailStyle, t, density, s.accent)
+    }
+
+    /**
+     * The expedition's camps as painted flags with their number, the goal's golden one taller, joined by a faint
+     * dashed way; the next is ringed by how near it must be come, and camps behind stand pale.
+     */
+    private fun drawExpedition(c: Canvas, s: Scene, t: Long) {
+        val x = s.expedition ?: return
+        val d = density
+        val ink = 0xFF8A5A2B.toInt()
+        path.reset()
+        s.fix?.takeIf { it.time > 0 }?.let { f -> path.moveTo(sx(f.lon), sy(f.lat)) } ?: x.camps.firstOrNull()?.let { (la, lo) -> path.moveTo(sx(lo), sy(la)) }
+        for (i in x.reached until x.camps.size) path.lineTo(sx(x.camps[i].second), sy(x.camps[i].first))
+        stroke.pathEffect = android.graphics.DashPathEffect(floatArrayOf(3 * d, 9 * d), 0f)
         stroke.strokeCap = Paint.Cap.ROUND
-        stroke.strokeJoin = Paint.Join.ROUND
-        stroke.color = s.accent
-        stroke.alpha = 170
-        stroke.pathEffect = null
+        stroke.strokeWidth = 3.5f * d
+        stroke.color = ink
+        stroke.alpha = 150
         c.drawPath(path, stroke)
+        stroke.pathEffect = null
+        x.next?.let { (la, lo) ->
+            val px = sx(lo)
+            val py = sy(la)
+            val r = (app.fogwalk.domain.Expeditions.REACH_M * metersPx(la)).toFloat().coerceAtLeast(10 * d)
+            val pulse = (0.5 + 0.5 * sin(t / 500.0)).toFloat()
+            fill.shader = null
+            fill.color = withAlpha(0xFFE0A050.toInt(), (30 + 30 * pulse).toInt())
+            c.drawCircle(px, py, r, fill)
+        }
+        x.camps.forEachIndexed { i, (la, lo) ->
+            val px = sx(lo)
+            val py = sy(la)
+            val behind = i < x.reached
+            val goal = i == x.camps.lastIndex
+            val art = sprite(if (goal) "flag_goal" else "flag_camp") ?: return@forEachIndexed
+            val tall = if (goal) 54 * d else 44 * d
+            // The mound's foot sits a little below the spot, so the pole stands on it.
+            spritePaint.alpha = if (behind) 120 else 255
+            drawSprite(c, art, px, py + tall * 0.06f, tall)
+            spritePaint.alpha = 255
+            if (goal) return@forEachIndexed
+            // The camp's number in a small gold seal at the pole's foot.
+            c.save()
+            c.rotate(-turn, px, py)
+            fill.shader = null
+            fill.color = if (behind) 0xFF9C8F78.toInt() else s.gold
+            c.drawCircle(px + tall * 0.2f, py + 2 * d, 7.5f * d, fill)
+            text.textSize = 10 * d
+            text.color = 0xFFFFFFFF.toInt()
+            c.drawText((i + 1).toString(), px + tall * 0.2f, py + 5.5f * d, text)
+            c.restore()
+        }
     }
 
     private fun drawCaches(c: Canvas, s: Scene, mx0: Double, mx1: Double, my0: Double, my1: Double, t: Long) {
@@ -603,7 +662,7 @@ class WorldOverlay(
         for (cache in list) {
             if (cache.key in s.opened) continue
             val revealed = Grid.cell(cache.lat, cache.lon) in fog
-            val told = cache.key == s.rumor
+            val told = cache.key == s.rumor || cache.key == s.compass
             val near = me != null && me.accuracy < 200 && Grid.distance(me.lat, me.lon, cache.lat, cache.lon) <= s.senseM
             if (!revealed && !s.radar && !near && !told) continue
             val x = sx(cache.lon)
@@ -627,7 +686,10 @@ class WorldOverlay(
                 text.color = 0xFFFFFFFF.toInt()
                 text.textSize = 15 * density
                 text.setShadowLayer(4 * density, 0f, 0f, 0x99000000.toInt())
+                c.save()
+                c.rotate(-turn, x, y)
                 c.drawText("?", x, y + 5 * density, text)
+                c.restore()
                 text.clearShadowLayer()
                 hits += Pick.OfCache(cache, true) to floatArrayOf(x, y)
             }
@@ -861,7 +923,8 @@ class WorldOverlay(
             val x = (ax * gx + bx).toFloat()
             val y = (ay * gy + by).toFloat()
             val tier = app.fogwalk.domain.Monuments.tier(level)
-            val b = sprite("monument_$tier") ?: continue
+            // In the stone the walker chose (#109), each painted on its own.
+            val b = sprite(Sprites.monument(s.stone, tier)) ?: sprite("monument_$tier") ?: continue
             val height = min(sidePx * 0.6f, (34 + tier * 8) * d)
             fill.shader = null
             fill.color = 0x40000000

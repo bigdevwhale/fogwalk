@@ -291,6 +291,8 @@ fun groupIcon(group: String): ImageVector = when (group) {
     "pal" -> Icons.Rounded.Pets
     "monument", "tower" -> Icons.Rounded.AccountBalance
     "pilgrim" -> Icons.Rounded.Hiking
+    "expedition" -> Icons.Rounded.Landscape
+    "craft" -> Icons.Rounded.AutoAwesome
     else -> Icons.Rounded.Brush
 }
 
@@ -310,6 +312,9 @@ fun groupColor(group: String): Pair<Color, Color> = when (group) {
     "stars", "radiant" -> U.c.gold to U.c.goldSoft
     "arms" -> U.c.accent to U.c.accentSoft
     "monument", "tower", "pilgrim" -> U.c.gold to U.c.goldSoft
+    "expedition" -> U.c.sage to U.c.sageSoft
+    "craft" -> U.c.violet to U.c.violetSoft
+    "look" -> U.c.rose to U.c.roseSoft
     else -> U.c.sky to U.c.skySoft
 }
 

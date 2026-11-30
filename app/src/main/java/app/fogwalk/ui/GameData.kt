@@ -75,6 +75,12 @@ class GameData(
     /** This week's oath once kept and claimed, with the find it brought. */
     val keptOath: Pair<Oath, Find>? = settings.oath?.takeIf { it.week == week }?.let { o -> finds.firstOrNull { it.key == "o:${o.week}" }?.let { o to it } }
     val rumor: Rumor? = settings.rumor?.takeIf { it.week == week && it.key !in opened }
+    /** The chest the seeker's compass points to, while it lies unopened this week. */
+    val compass: Rumor? = settings.compass?.takeIf { it.week == week && it.key !in opened }
+    /** Shards for the workshop. */
+    val shards: Int = app.fogwalk.domain.Shards.of(finds, ledger)
+    /** This week's event. */
+    val event: app.fogwalk.domain.WeekEvent? = app.fogwalk.domain.WeekEvents.of(week)
 
     /** Experience before [day] began, so quest targets don't shift as the day goes on. */
     private fun levelBefore(day: Long): Int {
@@ -164,6 +170,9 @@ class GameData(
         radiant = copies.values.count { Relics.stars(it) == Relics.MAX_STARS },
         seasonSets = Relics.completeSets(relics).count { Relics.isSeasonal(it) },
         arms = arms.size,
+        expeditions = finds.count { it.key.startsWith("x:") },
+        crafted = ledger.count { it.ref.startsWith("craft:") },
+        looks = app.fogwalk.domain.Looks.bought(settings.owned),
     )
     val badges: List<Badge> = Badges.unlocked(facts)
 }

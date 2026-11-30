@@ -34,6 +34,8 @@ object Caches {
 
     fun inTile(tx: Int, ty: Int, week: Long): List<Cache> {
         val rnd = Random(seed(tx, ty, week))
+        // The starfall's chests are rarer; their places stay the same.
+        val weights = if (WeekEvents.of(week) == WeekEvent.STARFALL) WeekEvents.STARFALL_WEIGHTS else WEIGHTS
         val roll = rnd.nextInt(100)
         val n = when {
             roll < 20 -> 0
@@ -46,7 +48,7 @@ object Caches {
             val fy = 0.08 + rnd.nextDouble() * 0.84
             val lat = Grid.lat((ty + fy) / SIDE)
             val lon = Grid.lon((tx + fx) / SIDE)
-            Cache("c:$week:$tx:$ty:$i", lat, lon, rarity(rnd))
+            Cache("c:$week:$tx:$ty:$i", lat, lon, rarity(rnd, weights))
         }
     }
 
@@ -75,11 +77,13 @@ object Caches {
         return out
     }
 
-    private fun rarity(rnd: Random): Rarity {
-        var r = rnd.nextInt(Rarity.entries.sumOf { it.weight })
+    private val WEIGHTS = Rarity.entries.map { it.weight }.toIntArray()
+
+    private fun rarity(rnd: Random, weights: IntArray): Rarity {
+        var r = rnd.nextInt(weights.sum())
         for (q in Rarity.entries) {
-            if (r < q.weight) return q
-            r -= q.weight
+            if (r < weights[q.ordinal]) return q
+            r -= weights[q.ordinal]
         }
         return Rarity.COMMON
     }
@@ -87,11 +91,14 @@ object Caches {
     private fun seed(tx: Int, ty: Int, week: Long): Long =
         (tx.toLong() * 73_856_093L) xor (ty.toLong() * 19_349_663L) xor (week * 83_492_791L) xor 0x5DEECE66DL
 
-    /** What opening [cache] in [season] gives, with [owned] relic ids already collected. */
+    /** What opening [cache] in [season] gives, with [owned] relic ids already collected; the week's event bends it. */
     fun open(cache: Cache, owned: Set<String>, season: String): Loot {
         val rnd = Random(cache.key.hashCode().toLong() * 31 + 7)
-        val coins = cache.rarity.coins + rnd.nextInt(cache.rarity.coins / 2 + 1)
-        if (rnd.nextDouble() >= cache.rarity.relicChance) return Loot(coins, cache.rarity.xp, null, false)
+        val event = WeekEvents.weekOf(cache.key)?.let { WeekEvents.of(it) }
+        val base = cache.rarity.coins + rnd.nextInt(cache.rarity.coins / 2 + 1)
+        val coins = if (event == WeekEvent.GOLD_RUSH) (base * WeekEvents.GOLD_FACTOR).toInt() else base
+        val chance = if (event == WeekEvent.CURIOS) cache.rarity.relicChance * WeekEvents.RELIC_FACTOR else cache.rarity.relicChance
+        if (rnd.nextDouble() >= chance) return Loot(coins, cache.rarity.xp, null, false)
         // Mostly a relic of the cache's own quality, sometimes one step lower.
         val tier = if (cache.rarity.ordinal > 0 && rnd.nextDouble() < 0.3) cache.rarity.ordinal - 1 else cache.rarity.ordinal
         val pool = Relics.pool(Rarity.entries[tier], season)

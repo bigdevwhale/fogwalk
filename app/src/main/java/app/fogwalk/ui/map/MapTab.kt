@@ -52,6 +52,9 @@ import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.GpsOff
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TravelExplore
@@ -283,6 +286,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             else -> null
         },
         companion = s.companion, monuments = data.monuments, sites = s.sites,
+        compass = data.compass?.key,
+        trailStyle = s.look(app.fogwalk.domain.Looks.Kind.TRAIL),
+        stone = s.look(app.fogwalk.domain.Looks.Kind.STONE),
+        expedition = s.expedition,
     )
     LaunchedEffect(Unit) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -329,6 +336,9 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     val ringText = stringResource(R.string.ring_closed)
     val raceText = stringResource(R.string.race_started)
     val pilgrimText = stringResource(R.string.pilgrim_done)
+    val starText = stringResource(R.string.star_fell)
+    val campText = stringResource(R.string.expedition_camp)
+    val lostText = stringResource(R.string.expedition_lost)
     val sageC = U.c.sage
     val flame = U.c.flame
     val accentC = U.c.accent
@@ -346,6 +356,9 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                 is GameEvent.RaceStarted -> Toast(System.nanoTime(), Icons.Rounded.Timer, raceText, sageC)
                 is GameEvent.RaceDone -> null
                 is GameEvent.Pilgrim -> Toast(System.nanoTime(), Icons.Rounded.AccountBalance, pilgrimText.format(c.sectorName(e.sector), e.xp), goldC)
+                is GameEvent.StarFell -> Toast(System.nanoTime(), Icons.Rounded.AutoAwesome, starText.format(e.cells), goldC)
+                is GameEvent.Camp -> Toast(System.nanoTime(), Icons.Rounded.Landscape, campText.format(e.index, e.of, e.xp), sageC)
+                is GameEvent.ExpeditionLost -> Toast(System.nanoTime(), Icons.Rounded.Landscape, lostText, flame)
             }
             if (s.haptics && (e is GameEvent.Opened || e is GameEvent.Beacon)) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             if (t != null) {
@@ -477,8 +490,10 @@ private fun TopHud(data: GameData, onCoins: () -> Unit) {
             Modifier.weight(1f).frame(elevation = 6.dp).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProgressRing(into.toFloat() / need, Modifier.size(40.dp), stroke = 4.dp) {
-                Text(data.level.toString(), style = UType.Strong.copy(fontSize = 15.sp))
+            app.fogwalk.ui.components.LevelFrame(data.settings.look(app.fogwalk.domain.Looks.Kind.FRAME)) {
+                ProgressRing(into.toFloat() / need, Modifier.size(40.dp), stroke = 4.dp) {
+                    Text(data.level.toString(), style = UType.Strong.copy(fontSize = 15.sp))
+                }
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -997,6 +1012,32 @@ private fun ventures(
             stringResource(R.string.rumor_line, c.rarity(r.rarity), m ?: "…"), m ?: "…",
             bearing = fix?.let { Grid.bearing(it.lat, it.lon, r.lat, r.lon) }, focus = go, onClick = go,
         )
+    }
+    data.compass?.let { r ->
+        val m = fix?.let { distance(Grid.distance(it.lat, it.lon, r.lat, r.lon), imperial) }
+        val go = { onFocus(r.lat, r.lon) }
+        list += Venture(
+            "compass", Icons.Rounded.Explore, U.c.violet, U.c.violetSoft, stringResource(R.string.craft_compass),
+            stringResource(R.string.compass_line, c.rarity(r.rarity), m ?: "…"), m ?: "…",
+            bearing = fix?.let { Grid.bearing(it.lat, it.lon, r.lat, r.lon) }, focus = go, onClick = go,
+        )
+    }
+    s.expedition?.let { x ->
+        val next = x.next
+        if (next != null) {
+            val m = fix?.let { distance(Grid.distance(it.lat, it.lon, next.first, next.second), imperial) }
+            val left = app.fogwalk.domain.Expeditions.daysLeft(x, data.today)
+            val go = { onFocus(next.first, next.second) }
+            list += Venture(
+                "expedition", Icons.Rounded.Landscape, U.c.sage, U.c.sageSoft, stringResource(R.string.expedition_title),
+                (if (x.reached == x.camps.lastIndex) stringResource(R.string.expedition_to_goal, m ?: "…")
+                else stringResource(R.string.expedition_to_camp, x.reached + 1, x.camps.size - 1, m ?: "…")) +
+                    " · " + pluralStringResource(R.plurals.days_left, left, left),
+                m ?: "…",
+                bearing = fix?.let { Grid.bearing(it.lat, it.lon, next.first, next.second) }, focus = go, onClick = go,
+                onClose = { context.container.explorer.dropExpedition() }, closeLabel = stringResource(R.string.expedition_drop),
+            )
+        }
     }
     if (race != null) {
         val start = race.route.first()

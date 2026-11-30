@@ -242,7 +242,7 @@ private fun Celebrations(data: GameData) {
                 },
             ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + race.ref) } } }
         }
-        chest != null -> ChestDialog(chest, data.relics, data.finds.count { it.relic.isNotEmpty() && it.relic == chest.relic && it.at <= chest.at }) {
+        chest != null -> ChestDialog(chest, data.relics, data.finds.count { it.relic.isNotEmpty() && it.relic == chest.relic && it.at <= chest.at }, data.settings.look(app.fogwalk.domain.Looks.Kind.BURST)) {
             container.scope.launch { container.db.dao().markSeen(chest.key) }
         }
         shrine != null -> {

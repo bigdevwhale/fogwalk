@@ -44,7 +44,10 @@ object Backup {
             .put("bond", JSONObject().apply { s.bond.forEach { (k, v) -> put(k, v) } })
             .put("shields", s.shields).put("shielded", JSONArray(s.shielded.toList())).put("altars", s.altars)
             .put("ring", JSONArray().apply { s.ring.forEach { (la, lo) -> put(la).put(lo) } })
-            .put("sites", JSONArray(s.sites.map { (k, v) -> app.fogwalk.domain.Monuments.encode(k, v) })))
+            .put("sites", JSONArray(s.sites.map { (k, v) -> app.fogwalk.domain.Monuments.encode(k, v) }))
+            .put("looks", JSONObject().apply { s.looks.forEach { (k, v) -> put(k, v) } })
+            .put("bag", JSONObject().apply { s.bag.forEach { (k, v) -> put(k, v) } })
+            .put("luck", s.luck))
         return o.toString()
     }
 
@@ -56,6 +59,8 @@ object Backup {
         val shielded = kit.optJSONArray("shielded")?.let { a -> (0 until a.length()).map { a.getLong(it) } }.orEmpty()
         val ring = kit.optJSONArray("ring")?.let { a -> (0 until a.length() / 2).map { a.getDouble(it * 2) to a.getDouble(it * 2 + 1) } }.orEmpty()
         val sites = kit.optJSONArray("sites")?.let { a -> (0 until a.length()).mapNotNull { app.fogwalk.domain.Monuments.decode(a.getString(it)) } }.orEmpty().toMap()
+        val looks = kit.optJSONObject("looks")?.let { l -> l.keys().asSequence().associateWith { l.getString(it) } }.orEmpty()
+        val bag = kit.optJSONObject("bag")?.let { b -> b.keys().asSequence().associateWith { b.getInt(it) } }.orEmpty()
         val fog = kit.optString("fog")
         val untouched = mine.fog == Settings().fog
         return mine.copy(
@@ -69,6 +74,12 @@ object Backup {
             altars = maxOf(mine.altars, kit.optInt("altars")),
             ring = mine.ring.ifEmpty { ring },
             sites = sites + mine.sites,
+            // Looks worn come along only where nothing was chosen here yet, and only ones owned.
+            looks = looks.filterKeys { it !in mine.looks }.filter { (k, v) ->
+                app.fogwalk.domain.Looks.all.any { l -> l.kind.prefix == k && l.id == v && app.fogwalk.domain.Looks.owns(l, mine.owned + owned) }
+            } + mine.looks,
+            bag = (mine.bag.keys + bag.keys).associateWith { maxOf(mine.bag[it] ?: 0, bag[it] ?: 0) },
+            luck = maxOf(mine.luck, kit.optInt("luck")),
             companion = kit.optString("companion").takeIf { pal ->
                 mine.companion == Settings().companion && pal.isNotEmpty() && app.fogwalk.domain.Companions.key(pal) in mine.owned + owned
             } ?: mine.companion,

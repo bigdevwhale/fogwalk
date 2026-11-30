@@ -119,6 +119,10 @@ data class Facts(
     val radiant: Int,
     val seasonSets: Int,
     val arms: Int,
+    /** Expeditions brought to their goal, things made in the workshop, and looks bought. */
+    val expeditions: Int = 0,
+    val crafted: Int = 0,
+    val looks: Int = 0,
 )
 
 /** One deed: a [tier] of a [group], reached when the group's value hits [goal]. */
@@ -173,6 +177,9 @@ object Badges {
         g("treasure", 1, 3, 10, 25) { it.treasures },
         g("race", 1, 3, 10, 25) { it.races },
         g("gear", 1, 5, 10, 20) { it.gear },
+        g("expedition", 1, 3, 10, 25) { it.expeditions },
+        g("craft", 1, 10, 50, 100) { it.crafted },
+        g("look", 1, 5, 12, 24) { it.looks },
     )
 
     val all: List<Badge> = groups.flatMap { gr -> gr.goals.mapIndexed { i, goal -> Badge("${gr.id}_${i + 1}", gr.id, i, goal, gr.value) } }

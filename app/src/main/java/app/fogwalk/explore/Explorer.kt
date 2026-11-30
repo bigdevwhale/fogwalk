@@ -37,6 +37,12 @@ import app.fogwalk.domain.ShrineDay
 import app.fogwalk.domain.ShrineKind
 import app.fogwalk.domain.Streaks
 import app.fogwalk.domain.Wallet
+import app.fogwalk.domain.Expedition
+import app.fogwalk.domain.Expeditions
+import app.fogwalk.domain.Shards
+import app.fogwalk.domain.WeekEvent
+import app.fogwalk.domain.WeekEvents
+import app.fogwalk.domain.Workshop
 import app.fogwalk.geo.Grid
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +54,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -114,10 +122,16 @@ sealed interface GameEvent {
     data object RaceStarted : GameEvent
     /** [margin] ms the walker beat the shadow by; negative when the shadow won. */
     data class RaceDone(val won: Boolean, val margin: Long) : GameEvent
+    /** A falling star from the workshop cleared [cells] of mist. */
+    data class StarFell(val cells: Int) : GameEvent
+    /** Camp [index] (from 1) of an expedition of [of] reached, for [xp]; the last one shows its find instead. */
+    data class Camp(val index: Int, val of: Int, val xp: Int) : GameEvent
+    /** The expedition's days ran out before its goal was reached. */
+    data object ExpeditionLost : GameEvent
 }
 
 /** How a purchase went. */
-enum class Bought { OK, NO_GOLD, NO_FIX, NOTHING, BUSY, FAR }
+enum class Bought { OK, NO_GOLD, NO_FIX, NOTHING, BUSY, FAR, NO_SHARDS }
 
 /**
  * Turns positions into explored ground. Fixes are processed one at a time on a single worker:
@@ -133,6 +147,20 @@ class Explorer(
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     private val worker = Dispatchers.Default.limitedParallelism(1)
+
+    /**
+     * The day's row is read and written back around suspending database calls, during which the worker
+     * runs others: steps from the pedometer wrote back a row read before a fix's metres landed, and the day
+     * fell behind the walk (#101). Every change to it goes through [editDay], under this lock.
+     */
+    private val dayLock = Mutex()
+
+    /** Changes [day]'s row as it stands now; [f] returning null leaves it be. */
+    private suspend fun editDay(day: Long, f: (Day) -> Day?) = dayLock.withLock {
+        val dao = db.dao()
+        val row = dao.day(day) ?: Day(day)
+        f(row)?.let { if (it != row) dao.upsertDay(it) }
+    }
     private val ready = CompletableDeferred<Unit>()
 
     private val _live = MutableStateFlow(Live())
@@ -212,6 +240,12 @@ class Explorer(
         val days = db.dao().days()
         val cover = Streaks.toShield(days, s.shielded, s.shields, today)
         if (cover.isNotEmpty()) settings.update { it.copy(shields = it.shields - cover.size, shielded = it.shielded + cover) }
+        // An expedition whose days ran out is over; the camps reached have paid already.
+        val x = s.expedition
+        if (x != null && x.until < today) {
+            settings.update { if (it.expedition?.started == x.started) it.copy(expedition = null) else it }
+            _events.tryEmit(GameEvent.ExpeditionLost)
+        }
     }
 
     private fun today(): Long = LocalDate.now(zone()).toEpochDay()
@@ -237,7 +271,8 @@ class Explorer(
         val day = local.toLocalDate().toEpochDay()
         upkeep(day)
         val s = settings.now()
-        val radius = Bonds.revealM(s, local.hour) * if (s.lanternUntil > f.time) Shop.LANTERN_FACTOR else 1.0
+        val radius = Bonds.revealM(s, local.hour) * (if (s.lanternUntil > f.time) Shop.LANTERN_FACTOR else 1.0) *
+            if (WeekEvents.on(day) == WeekEvent.CLEAR_SKY) WeekEvents.CLEAR_FACTOR else 1.0
 
         // The way from the last committed point, filled in so a walk leaves a continuous corridor.
         val points = ArrayList<Pair<Double, Double>>()
@@ -297,6 +332,7 @@ class Explorer(
 
         s.treasure?.let { t -> digFor(t, points, f) }
         s.race?.let { r -> runRace(r, points, f.time) }
+        s.expedition?.let { x -> expedite(x, points, f) }
 
         // The shrines: placed at the day's first fix (see [ensureBeacon]), reached by coming within REACH_M, farther in better boots.
         // The first one reached wakes, or only the chosen one when the walker set out for it.
@@ -319,17 +355,17 @@ class Explorer(
 
         val hour = local.hour
         if (fresh.isNotEmpty() || moved > 0 || foundHere > 0 || beacon) {
-            dao.upsertDay(
-                today.copy(
-                    cells = today.cells + fresh.size,
-                    meters = today.meters + moved,
-                    caches = today.caches + foundHere,
-                    rare = today.rare + rareHere,
-                    beacon = today.beacon || beacon,
-                    night = today.night + if (hour >= 22 || hour < 4) fresh.size else 0,
-                    dawn = today.dawn + if (hour in 4..6) fresh.size else 0,
+            editDay(day) {
+                it.copy(
+                    cells = it.cells + fresh.size,
+                    meters = it.meters + moved,
+                    caches = it.caches + foundHere,
+                    rare = it.rare + rareHere,
+                    beacon = it.beacon || beacon,
+                    night = it.night + if (hour >= 22 || hour < 4) fresh.size else 0,
+                    dawn = it.dawn + if (hour in 4..6) fresh.size else 0,
                 )
-            )
+            }
             var w = walk
             if (w == null || f.time - w.end > WALK_GAP_MS) {
                 w = Walk(start = f.time, end = f.time, lat = step.lat, lon = step.lon)
@@ -389,8 +425,7 @@ class Explorer(
             ready.await()
             val dao = db.dao()
             val day = Instant.ofEpochMilli(at).atZone(zone()).toLocalDate().toEpochDay()
-            val row = dao.day(day) ?: Day(day)
-            dao.upsertDay(row.copy(steps = row.steps + n))
+            editDay(day) { it.copy(steps = it.steps + n) }
             val w = walk?.takeIf { at - it.end <= WALK_GAP_MS } ?: return@launch
             val next = w.copy(steps = w.steps + n)
             dao.upsertWalk(next)
@@ -416,8 +451,7 @@ class Explorer(
         val dao = db.dao()
         for ((day, total) in days) {
             val n = min(total, MAX_DAY_STEPS).toInt()
-            val row = dao.day(day)
-            if (n > (row?.steps ?: 0)) dao.upsertDay((row ?: Day(day)).copy(steps = n))
+            editDay(day) { if (n > it.steps) it.copy(steps = n) else null }
         }
         for ((id, total) in walks) {
             val n = min(total, MAX_DAY_STEPS).toInt()
@@ -439,13 +473,17 @@ class Explorer(
     private suspend fun open(c: Cache, at: Long, s: app.fogwalk.data.Settings): Boolean {
         val day = Instant.ofEpochMilli(at).atZone(zone()).toLocalDate().toEpochDay()
         val loot = Caches.open(c, ownedRelics, Seasons.of(day, c.lat))
+        // A golden key turned in the workshop doubles the next chest; read afresh, as one fix may open two.
+        val lucky = settings.now().luck > 0
+        val k = if (lucky) Workshop.KEY_FACTOR else 1
         val find = Find(
             key = c.key, at = at, rarity = c.rarity.ordinal,
             relic = loot.relic?.id.orEmpty(), duplicate = loot.duplicate,
             // The cat has an eye for a coin left in the corner.
-            coins = Bonds.chestCoins(s, loot.coins), xp = loot.xp, lat = c.lat, lon = c.lon,
+            coins = Bonds.chestCoins(s, loot.coins) * k, xp = loot.xp * k, lat = c.lat, lon = c.lon,
         )
         if (db.dao().insertFind(find) == -1L) return false
+        if (lucky) settings.update { it.copy(luck = (it.luck - 1).coerceAtLeast(0)) }
         if (c.key.startsWith("c:$openedWeek:")) opened += c.key
         loot.relic?.let { found(it.id) }
         _events.tryEmit(GameEvent.Opened(find))
@@ -467,8 +505,7 @@ class Explorer(
         if (beyond > Hook.range(gear)) return@withContext Bought.FAR
         if (!buy(Hook.ref(day), Hook.price(beyond))) return@withContext Bought.NO_GOLD
         if (open(c, now, s)) {
-            val row = dao.day(day) ?: Day(day)
-            dao.upsertDay(row.copy(caches = row.caches + 1, rare = row.rare + if (c.rarity >= Rarity.RARE) 1 else 0))
+            editDay(day) { it.copy(caches = it.caches + 1, rare = it.rare + if (c.rarity >= Rarity.RARE) 1 else 0) }
         }
         Bought.OK
     }
@@ -513,12 +550,14 @@ class Explorer(
     /** The day's quest is done, and the shrine adds what its kind gives. */
     private suspend fun wake(sh: Shrine, day: Long, at: Long) {
         val dao = db.dao()
-        dao.grant(Entry("q:$day:2", at, Beacons.COINS, Beacons.XP))
+        // The pilgrims' week: a shrine gives twice its gold and experience.
+        val m = if (WeekEvents.on(day) == WeekEvent.PILGRIMS) WeekEvents.SHRINE_FACTOR else 1
+        dao.grant(Entry("q:$day:2", at, Beacons.COINS * m, Beacons.XP * m))
         val ref = Beacons.ref(day, sh.kind)
         var gift = -1
         when (sh.kind) {
-            ShrineKind.GOLD -> dao.grant(Entry(ref, at, Beacons.GOLD_COINS, 0))
-            ShrineKind.GROVE -> if (dao.grant(Entry(ref, at, 0, Beacons.GROVE_XP)) != -1L) {
+            ShrineKind.GOLD -> dao.grant(Entry(ref, at, Beacons.GOLD_COINS * m, 0))
+            ShrineKind.GROVE -> if (dao.grant(Entry(ref, at, 0, Beacons.GROVE_XP * m)) != -1L) {
                 val s = settings.now()
                 val boost = Bonds.boostMs(s)
                 gift = Beacons.gift(day, s.shields)
@@ -678,7 +717,7 @@ class Explorer(
             }
         }
         val dayNo = Instant.ofEpochMilli(from).atZone(zone()).toLocalDate().toEpochDay()
-        dao.day(dayNo)?.let { d -> dao.upsertDay(d.copy(cells = (d.cells - ids.size).coerceAtLeast(0), meters = (d.meters - meters).coerceAtLeast(0.0))) }
+        editDay(dayNo) { d -> d.copy(cells = (d.cells - ids.size).coerceAtLeast(0), meters = (d.meters - meters).coerceAtLeast(0.0)) }
         if (ids.isNotEmpty()) fog.changed()
         ids.size
     }
@@ -727,15 +766,14 @@ class Explorer(
             // towards the day's cells and the quests that ask for them (#83).
             val local = Instant.ofEpochMilli(now).atZone(zone())
             val day = local.toLocalDate().toEpochDay()
-            val row = dao.day(day) ?: Day(day)
             val hour = local.hour
-            dao.upsertDay(
+            editDay(day) { row ->
                 row.copy(
                     cells = row.cells + fresh.size,
                     night = row.night + if (hour >= 22 || hour < 4) fresh.size else 0,
                     dawn = row.dawn + if (hour in 4..6) fresh.size else 0,
                 )
-            )
+            }
         }
         milestones(touched, now)
         newSectors.forEach { _events.tryEmit(GameEvent.NewSector(it)) }
@@ -1008,6 +1046,132 @@ class Explorer(
                 submit(Fix(from.lat + (lat - from.lat) * t, from.lon + (lon - from.lon) * t, 5f, System.currentTimeMillis(), simulated = true))
                 kotlinx.coroutines.delay(60)
             }
+        }
+    }
+
+    private suspend fun shards(): Int {
+        val dao = db.dao()
+        return Shards.of(dao.finds(), dao.ledger())
+    }
+
+    /** Makes one of recipe [id] in the workshop, for shards and gold. */
+    suspend fun craft(id: String): Bought = withContext(worker) {
+        val r = Workshop.recipe(id)
+        if ((settings.now().bag[id] ?: 0) >= Workshop.MAX) return@withContext Bought.BUSY
+        val (shards, gold) = Workshop.cost(r, Caches.week(today()))
+        if (shards() < shards) return@withContext Bought.NO_SHARDS
+        if (coins() < gold) return@withContext Bought.NO_GOLD
+        val now = System.currentTimeMillis()
+        db.dao().grant(Entry(Workshop.craftRef(id, now, shards), now, -gold, 0))
+        settings.update { it.copy(bag = it.bag + (id to (it.bag[id] ?: 0) + 1)) }
+        Bought.OK
+    }
+
+    /** Takes one [id] out of the bag, noting it in the ledger for the deeds. */
+    private suspend fun spend(id: String, at: Long): Boolean {
+        if ((settings.now().bag[id] ?: 0) <= 0) return false
+        settings.update { it.copy(bag = it.bag + (id to ((it.bag[id] ?: 0) - 1).coerceAtLeast(0))) }
+        db.dao().grant(Entry(Workshop.useRef(id, at), at))
+        return true
+    }
+
+    /** A falling star: the mist lifts all around where the walker stands (#81), and the ground counts for the day. */
+    suspend fun useStar(): Bought = withContext(worker) {
+        val fix = _live.value.fix?.takeIf { it.time > 0 && it.accuracy <= ALTAR_ACCURACY } ?: return@withContext Bought.NO_FIX
+        val now = System.currentTimeMillis()
+        if (!spend("star", now)) return@withContext Bought.BUSY
+        val fresh = ArrayList<Long>()
+        val touched = HashSet<Long>()
+        val newSectors = HashSet<Long>()
+        Grid.around(fix.lat, fix.lon, Workshop.STAR_M) { k ->
+            val sector = Grid.sector(k)
+            val wasNew = fog.count(sector, Grid.SECTOR_Z) == 0
+            if (fog.add(k)) {
+                fresh += k
+                touched += sector
+                if (wasNew) newSectors += sector
+            }
+        }
+        if (fresh.isNotEmpty()) {
+            db.dao().insertCells(fresh.map { Cell(it, now) })
+            editDay(today()) { it.copy(cells = it.cells + fresh.size) }
+            fog.changed()
+        }
+        milestones(touched, now)
+        newSectors.forEach { _events.tryEmit(GameEvent.NewSector(it)) }
+        _events.tryEmit(GameEvent.StarFell(fresh.size))
+        Bought.OK
+    }
+
+    /** The seeker's compass: points to a great chest not far off, shown through the mist for the week. */
+    suspend fun useCompass(): Bought = withContext(worker) {
+        val fix = _live.value.fix?.takeIf { it.time > 0 } ?: return@withContext Bought.NO_FIX
+        val week = Caches.week(today())
+        val s = settings.now()
+        val skip = db.dao().findKeys("c:$week:").toSet() + s.dismissed + listOfNotNull(s.rumor?.key, s.compass?.key)
+        val target = Workshop.seek(fix.lat, fix.lon, week, skip) ?: return@withContext Bought.NOTHING
+        if (!spend("compass", System.currentTimeMillis())) return@withContext Bought.BUSY
+        settings.update { it.copy(compass = target) }
+        Bought.OK
+    }
+
+    /** The golden key: the next chest opened gives twice its gold and experience. */
+    suspend fun useKey(): Bought = withContext(worker) {
+        if (!spend("key", System.currentTimeMillis())) return@withContext Bought.BUSY
+        settings.update { it.copy(luck = it.luck + 1) }
+        Bought.OK
+    }
+
+    /** Sets out on an expedition of [tier] from where the walker stands; its camps then move onto paths if they can. */
+    suspend fun buyExpedition(tier: Int): Bought = withContext(worker) {
+        if (settings.now().expedition != null) return@withContext Bought.BUSY
+        val fix = _live.value.fix?.takeIf { it.time > 0 } ?: return@withContext Bought.NO_FIX
+        val now = System.currentTimeMillis()
+        val x = Expeditions.plan(now, tier, fix.lat, fix.lon, today()) { a, b -> fog.exploredAround(a, b, 300.0) }
+        if (!buy("expedition:$tier", Expeditions.tiers[tier].price)) return@withContext Bought.NO_GOLD
+        settings.update { it.copy(expedition = x) }
+        scope.launch {
+            val ways = Paths.near(x.camps, 300) ?: return@launch
+            val snapped = x.camps.map { (la, lo) -> Paths.snap(la, lo, ways, 300.0) ?: (la to lo) }
+            settings.update { s ->
+                val cur = s.expedition
+                if (cur?.started != x.started) s
+                else s.copy(expedition = cur.copy(camps = snapped.mapIndexed { i, p -> if (i < cur.reached) cur.camps[i] else p }))
+            }
+        }
+        Bought.OK
+    }
+
+    fun dropExpedition() {
+        scope.launch(worker) { settings.update { it.copy(expedition = null) } }
+    }
+
+    /** Reaches the expedition's next camp when the walk passes it; the last camp is the goal and gives its find. */
+    private suspend fun expedite(x: Expedition, points: List<Pair<Double, Double>>, f: Fix) {
+        val (lat, lon) = x.next ?: return
+        val m = points.minOf { (la, lo) -> Grid.distance(la, lo, lat, lon) }
+        if (m > Expeditions.REACH_M + min(f.accuracy.toDouble(), 20.0)) return
+        val t = Expeditions.tiers[x.tier]
+        val i = x.reached
+        val dao = db.dao()
+        if (i < x.camps.lastIndex) {
+            if (dao.grant(Entry(Expeditions.campRef(x, i), f.time, 0, t.campXp)) != -1L) _events.tryEmit(GameEvent.Camp(i + 1, x.camps.size, t.campXp))
+            settings.update { s -> s.expedition?.takeIf { it.started == x.started }?.let { s.copy(expedition = it.copy(reached = i + 1)) } ?: s }
+            return
+        }
+        // The goal: a relic of the expedition's quality, its gold and experience shown as a find, and the shards.
+        settings.update { s -> if (s.expedition?.started == x.started) s.copy(expedition = null) else s }
+        dao.grant(Entry(Expeditions.shardsRef(x), f.time, 0, 0))
+        val day = Instant.ofEpochMilli(f.time).atZone(zone()).toLocalDate().toEpochDay()
+        val (relic, dup) = pickRelic(t.rarity, ownedRelics, x.started, Seasons.of(day, lat))
+        val find = Find(
+            key = Expeditions.goalKey(x), at = f.time, rarity = t.rarity.ordinal, relic = relic.id, duplicate = dup,
+            coins = t.coins + if (dup) Relics.dupeCoins(relic) else 0, xp = t.xp, lat = lat, lon = lon,
+        )
+        if (dao.insertFind(find) != -1L) {
+            found(relic.id)
+            _events.tryEmit(GameEvent.Opened(find))
+            grantSets(f.time)
         }
     }
 

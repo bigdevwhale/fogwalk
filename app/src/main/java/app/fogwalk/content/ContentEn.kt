@@ -180,6 +180,9 @@ object ContentEn : Content {
         "monument" to listOf("I Was Here", "Stones to Remember", "Lord of the Lands", "Chronicle in Stone"),
         "tower" to listOf("Obelisk", "Column", "Tower to the Clouds"),
         "pilgrim" to listOf("First Pilgrimage", "A Familiar Path", "Faithful Pilgrim", "A Hundred Roads to the Stone"),
+        "expedition" to listOf("First Expedition", "Far Camps", "Conqueror of Distances", "No Blank Spots Left"),
+        "craft" to listOf("Apprentice", "Skilled Hands", "Master of the Workshop", "Golden Hands"),
+        "look" to listOf("Something New", "Dandy of the Roads", "Pride of the Kingdom", "The Whole Wardrobe"),
         "oath" to listOf("Word Kept", "Oathbound", "True to the Word", "Voice of Iron"),
         "treasure" to listOf("X Marks the Spot", "Treasure Seeker", "Digger of Hoards", "Lord of Lost Maps"),
         "race" to listOf("Faster Than Yesterday", "Shadow Chaser", "Outrunner", "Swifter Than Memory"),
@@ -225,6 +228,9 @@ object ContentEn : Content {
         "treasure" -> "Treasures dug up"
         "race" -> "Shadows outrun"
         "gear" -> "Gear"
+        "expedition" -> "Expeditions"
+        "craft" -> "Workshop"
+        "look" -> "Finery"
         "pal" -> "Companions"
         "monument" -> "Monuments"
         "tower" -> "Monument height"
@@ -273,6 +279,9 @@ object ContentEn : Content {
             "treasure" -> if (g == 1L) "Dig up a treasure from a map" else "Dig up $n treasures"
             "race" -> if (g == 1L) "Outrun your shadow" else "Outrun your shadow $n times"
             "gear" -> if (g == 1L) "Improve a piece of gear" else "Improve your gear $n times"
+            "expedition" -> if (g == 1L) "Bring an expedition to its goal" else "Bring $n expeditions to their goal"
+            "craft" -> if (g == 1L) "Make something in the workshop" else "Make $n things in the workshop"
+            "look" -> if (g == 1L) "Buy your first finery" else "Buy $n pieces of finery"
             else -> ""
         }
     }

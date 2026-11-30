@@ -91,7 +91,19 @@ data class Settings(
     val bond: Map<String, Double> = emptyMap(),
     /** Where each land's monument stands and its words, by land (#78). */
     val sites: Map<Long, app.fogwalk.domain.Monuments.Site> = emptyMap(),
-)
+    /** The looks worn, by kind prefix (trail, stone, frame, burst); a kind not here wears its default. */
+    val looks: Map<String, String> = emptyMap(),
+    /** What the workshop made and is not used yet, by recipe id. */
+    val bag: Map<String, Int> = emptyMap(),
+    /** Golden keys turned: the next chests opened give twice as much. */
+    val luck: Int = 0,
+    /** The chest the seeker's compass points to. */
+    val compass: app.fogwalk.domain.Rumor? = null,
+    /** The expedition under way. */
+    val expedition: app.fogwalk.domain.Expedition? = null,
+) {
+    fun look(kind: app.fogwalk.domain.Looks.Kind): String = app.fogwalk.domain.Looks.chosen(looks, kind)
+}
 
 class SettingsStore(context: Context) {
     private val store = context.applicationContext.dataStore
@@ -138,6 +150,11 @@ class SettingsStore(context: Context) {
         companion = this[COMPANION] ?: app.fogwalk.domain.Companions.TOKEN,
         bond = (this[BOND] ?: emptySet()).mapNotNull { e -> e.split(":").takeIf { it.size == 2 }?.let { (k, v) -> v.toDoubleOrNull()?.let { k to it } } }.toMap(),
         sites = (this[SITES] ?: emptySet()).mapNotNull { app.fogwalk.domain.Monuments.decode(it) }.toMap(),
+        looks = app.fogwalk.domain.Looks.decode(this[LOOKS] ?: emptySet()),
+        bag = app.fogwalk.domain.Workshop.decodeBag(this[BAG] ?: emptySet()),
+        luck = this[LUCK] ?: 0,
+        compass = this[COMPASS]?.let { app.fogwalk.domain.Rumor.decode(it) },
+        expedition = this[EXPEDITION]?.let { app.fogwalk.domain.Expedition.decode(it) },
     )
 
     suspend fun now(): Settings = settings.first()
@@ -184,6 +201,11 @@ class SettingsStore(context: Context) {
             it[COMPANION] = s.companion
             it[BOND] = s.bond.map { (k, v) -> "$k:${Math.round(v)}" }.toSet()
             it[SITES] = s.sites.map { (k, v) -> app.fogwalk.domain.Monuments.encode(k, v) }.toSet()
+            it[LOOKS] = app.fogwalk.domain.Looks.encode(s.looks)
+            it[BAG] = app.fogwalk.domain.Workshop.encodeBag(s.bag)
+            it[LUCK] = s.luck
+            it[COMPASS] = s.compass?.encode().orEmpty()
+            it[EXPEDITION] = s.expedition?.encode().orEmpty()
         }
     }
 
@@ -227,5 +249,10 @@ class SettingsStore(context: Context) {
         val COMPANION = stringPreferencesKey("companion")
         val BOND = stringSetPreferencesKey("bond")
         val SITES = stringSetPreferencesKey("monument_sites")
+        val LOOKS = stringSetPreferencesKey("looks")
+        val BAG = stringSetPreferencesKey("bag")
+        val LUCK = intPreferencesKey("luck")
+        val COMPASS = stringPreferencesKey("compass")
+        val EXPEDITION = stringPreferencesKey("expedition")
     }
 }
