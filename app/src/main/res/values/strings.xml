@@ -60,6 +60,7 @@
     <string name="zoom_out">Zoom out</string>
     <string name="north_up">North up</string>
     <string name="beacon_waiting">Awaken with your first steps today</string>
+    <string name="beacon_no_fix">No GPS fix: the phone doesn\'t know where you are yet. Try near a window.</string>
     <string name="beacon_done">Reached today. New ones awaken tomorrow</string>
     <string name="beacon_hint">Come within %1$d m: %2$s</string>
     <string name="beacon_reached">The shrine is yours!</string>

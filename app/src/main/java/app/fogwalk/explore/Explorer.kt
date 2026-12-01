@@ -32,6 +32,7 @@ import app.fogwalk.domain.Relics
 import app.fogwalk.domain.Seasons
 import app.fogwalk.domain.Sectors
 import app.fogwalk.domain.Shop
+import app.fogwalk.domain.Skew
 import app.fogwalk.domain.Shrine
 import app.fogwalk.domain.ShrineDay
 import app.fogwalk.domain.ShrineKind
@@ -57,6 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import androidx.room.withTransaction
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -197,6 +199,7 @@ class Explorer(
             val dao = db.dao()
             dao.cellIds().forEach { fog.add(it) }
             fog.changed()
+            mendClock()
             walk = dao.lastWalk()
             dao.finds().forEach { if (it.relic.isNotEmpty()) found(it.relic) }
             val ledger = dao.ledger()
@@ -250,11 +253,59 @@ class Explorer(
 
     private fun today(): Long = LocalDate.now(zone()).toEpochDay()
 
+    /**
+     * Moves back what a satellite clock running ahead stamped before fixes took the phone's (see [Skew]):
+     * the walk, its route, cells, finds and rewards, and the day rows that landed in the future fold into
+     * the days they were walked.
+     */
+    private suspend fun mendClock() {
+        val dao = db.dao()
+        val now = System.currentTimeMillis()
+        val limit = now + Skew.SLACK_MS
+        val ahead = dao.waypointsAfter(limit).groupBy { it.walk }
+        val shifts = dao.walks().filter { it.start > limit || it.end > limit }.mapNotNull { w ->
+            val pts = ahead[w.id].orEmpty()
+            val anchor = pts.maxOfOrNull { it.id }?.let { dao.firstAtAfter(it, limit) } ?: w.end
+            Skew.shift(w.id, pts.map { it.at } + w.start + w.end, anchor, now)
+        }
+        val today = today()
+        val future = dao.days().filter { it.day > today }
+        if (shifts.isEmpty() && future.isEmpty()) return
+        fun dayOf(t: Long) = Instant.ofEpochMilli(t).atZone(zone()).toLocalDate().toEpochDay()
+        db.withTransaction {
+            for (x in shifts) {
+                dao.shiftCells(x.from, x.to, x.by)
+                dao.shiftWaypoints(x.from, x.to, x.by)
+                dao.shiftFinds(x.from, x.to, x.by)
+                dao.shiftLedger(x.from, x.to, x.by)
+                val w = dao.walks().firstOrNull { it.id == x.walk } ?: continue
+                val move = { t: Long -> if (t in x.from..x.to) t - x.by else t }
+                val start = move(w.start)
+                dao.upsertWalk(w.copy(start = start, end = maxOf(start, move(w.end))))
+            }
+            for (d in future) {
+                val x = shifts.firstOrNull { d.day in dayOf(it.from)..dayOf(it.to) }
+                val start = LocalDate.ofEpochDay(d.day).atStartOfDay(zone()).toInstant().toEpochMilli()
+                val into = x?.let { dayOf(maxOf(it.from, start) - it.by) }?.coerceAtMost(today) ?: today
+                val row = dao.day(into) ?: Day(into)
+                dao.deleteDay(d.day)
+                dao.upsertDay(
+                    row.copy(
+                        cells = row.cells + d.cells, meters = row.meters + d.meters, caches = row.caches + d.caches,
+                        rare = row.rare + d.rare, beacon = row.beacon || d.beacon, night = row.night + d.night,
+                        dawn = row.dawn + d.dawn, steps = row.steps + d.steps,
+                    )
+                )
+            }
+        }
+    }
+
     private suspend fun process(f: Fix) {
         // While the debug walker runs, real GPS would drag the walker back home.
         if (!f.simulated && System.currentTimeMillis() < simulatingUntil) return
         val prev = _live.value.fix
-        if (prev != null && prev.time > 0 && f.time <= prev.time && !f.simulated) return
+        // Out-of-order fixes are dropped; a shown one stamped in the future would otherwise hold back every fix after it.
+        if (prev != null && prev.time > 0 && f.time <= prev.time && prev.time <= System.currentTimeMillis() + Skew.SLACK_MS && !f.simulated) return
         // The shrine needs only a rough idea of where the day begins; a cell tower's guess indoors will do.
         if (f.accuracy <= BEACON_ACCURACY) ensureBeacon(f)
         val step = track.add(f)
@@ -367,7 +418,8 @@ class Explorer(
                 )
             }
             var w = walk
-            if (w == null || f.time - w.end > WALK_GAP_MS) {
+            // A walk that seems to end after this fix was stamped by a clock that ran ahead: never write into it.
+            if (w == null || f.time - w.end > WALK_GAP_MS || f.time < w.end) {
                 w = Walk(start = f.time, end = f.time, lat = step.lat, lon = step.lon)
                 w = w.copy(id = dao.insertWalk(w))
                 _live.update { it.copy(trail = emptyList()) }

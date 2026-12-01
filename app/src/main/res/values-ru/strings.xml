@@ -68,6 +68,7 @@
     <string name="zoom_out">Отдалить</string>
     <string name="north_up">Север наверх</string>
     <string name="beacon_waiting">Пробудятся с первыми шагами сегодня</string>
+    <string name="beacon_no_fix">Нет GPS-фикса: телефон пока не знает, где вы. Попробуйте у окна.</string>
     <string name="beacon_done">Сегодня достигнуто. Завтра пробудятся новые</string>
     <string name="beacon_hint">Подойдите на %1$d м: %2$s</string>
     <string name="beacon_reached">Святилище ваше!</string>
@@ -683,7 +684,7 @@
     <string name="shop_workshop_note">Осколки и золото превращаются в вещи, которых нет на прилавке</string>
     <string name="shards_where">Осколки остаются от повторных реликвий: обычная даёт 1, редкая 2, эпическая 4, легендарная 8. Звёзды реликвий при этом не теряются. Ещё осколки привозят из экспедиций.</string>
     <plurals name="luck_on">
-        <item quantity="one">Ключ повёрнут: следующий сундук отдаст вдвое</item>
+        <item quantity="one">Повёрнуто ключей: %1$d. Столько сундуков подряд отдадут вдвое</item>
         <item quantity="few">Повёрнуто ключей: %1$d. Столько сундуков подряд отдадут вдвое</item>
         <item quantity="many">Повёрнуто ключей: %1$d. Столько сундуков подряд отдадут вдвое</item>
         <item quantity="other">Повёрнуто ключей: %1$d. Столько сундуков подряд отдадут вдвое</item>

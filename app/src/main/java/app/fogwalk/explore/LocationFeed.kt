@@ -7,6 +7,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 
 /**
@@ -74,14 +75,28 @@ class LocationFeed(private val context: Context, private val explorer: Explorer,
             if (LocationManager.NETWORK_PROVIDER in providers) {
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, listener, Looper.getMainLooper())
             }
-            lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }
-                .filter { System.currentTimeMillis() - it.time < 10 * 60_000L }
-                .minByOrNull { it.accuracy }
-                ?.let { deliver(it) }
+            val known = lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }
+            val fresh = known.filter { age(it) < FRESH_MS }.minByOrNull { it.accuracy }
+            if (fresh != null) {
+                deliver(fresh)
+            } else {
+                // Woken indoors where neither satellites nor towers answer yet: last night's place still sets the
+                // day's shrines and the dot, so the day can be planned from bed. Shown only, never walked on.
+                known.filter { age(it) < PLACE_MS }.minByOrNull { age(it) }?.let { l ->
+                    explorer.submit(Fix(l.latitude, l.longitude, if (l.hasAccuracy()) l.accuracy else 50f, System.currentTimeMillis(), gps = false))
+                }
+            }
         } catch (_: SecurityException) {
         } catch (_: IllegalArgumentException) {
         }
     }
+
+    /**
+     * How long ago the phone heard [l], by its own monotonic clock. The fix's own [Location.time] is the
+     * receiver's satellite clock, which some chips get wrong by months or years: a walk once landed in
+     * March 2028 and every later step was written into it.
+     */
+    private fun age(l: Location): Long = ((SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000).coerceAtLeast(0)
 
     private fun deliver(l: Location) {
         explorer.submit(
@@ -89,11 +104,18 @@ class LocationFeed(private val context: Context, private val explorer: Explorer,
                 lat = l.latitude,
                 lon = l.longitude,
                 accuracy = if (l.hasAccuracy()) l.accuracy else 50f,
-                time = l.time,
+                time = System.currentTimeMillis() - age(l),
                 bearing = if (l.hasBearing()) l.bearing else null,
                 gps = l.provider == LocationManager.GPS_PROVIDER,
                 speed = if (l.hasSpeed()) l.speed else null,
             )
         )
+    }
+
+    private companion object {
+        /** A last known position this young is as good as a new one. */
+        const val FRESH_MS = 10 * 60_000L
+        /** One this young still places the day: a night's sleep, not a flight. */
+        const val PLACE_MS = 12 * 3600_000L
     }
 }

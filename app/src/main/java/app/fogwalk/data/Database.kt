@@ -175,6 +175,28 @@ interface FogDao {
     @Query("SELECT * FROM waypoints WHERE walk = :walk ORDER BY at, id")
     suspend fun waypoints(walk: Long): List<Waypoint>
 
+    @Query("SELECT * FROM waypoints WHERE at > :after ORDER BY id")
+    suspend fun waypointsAfter(after: Long): List<Waypoint>
+
+    /** The first time stamped no later than [limit] on a point written after point [id]. */
+    @Query("SELECT MIN(at) FROM waypoints WHERE id > :id AND at <= :limit")
+    suspend fun firstAtAfter(id: Long, limit: Long): Long?
+
+    @Query("UPDATE cells SET at = at - :by WHERE at BETWEEN :from AND :to")
+    suspend fun shiftCells(from: Long, to: Long, by: Long)
+
+    @Query("UPDATE waypoints SET at = at - :by WHERE at BETWEEN :from AND :to")
+    suspend fun shiftWaypoints(from: Long, to: Long, by: Long)
+
+    @Query("UPDATE finds SET at = at - :by WHERE at BETWEEN :from AND :to")
+    suspend fun shiftFinds(from: Long, to: Long, by: Long)
+
+    @Query("UPDATE ledger SET at = at - :by WHERE at BETWEEN :from AND :to")
+    suspend fun shiftLedger(from: Long, to: Long, by: Long)
+
+    @Query("DELETE FROM days WHERE day = :day")
+    suspend fun deleteDay(day: Long)
+
     @Query("SELECT * FROM finds ORDER BY at")
     fun observeFinds(): Flow<List<Find>>
 

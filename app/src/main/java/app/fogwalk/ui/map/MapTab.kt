@@ -1070,7 +1070,9 @@ private fun ventures(
         when {
             reached && sd?.chosen != null -> stringResource(R.string.shrine_done, shrineName(context, sd.chosen))
             reached -> stringResource(R.string.beacon_done)
-            b == null || fix == null -> stringResource(R.string.beacon_waiting)
+            // No position at all yet (indoors, satellites and towers silent): say so, not "first steps".
+            fix == null -> stringResource(R.string.beacon_no_fix)
+            b == null -> stringResource(R.string.beacon_waiting)
             else -> stringResource(
                 if (sd.chosen != null) R.string.shrine_heading else R.string.shrine_nearest,
                 shrineName(context, b.kind), distance(Grid.distance(fix.lat, fix.lon, b.lat, b.lon), imperial),

@@ -8,6 +8,18 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.13.1] - 2026-12-01
+### Fixed
+- **The day's shrines show up indoors again:** in the morning the phone's last place from the night sets them, so the day can be planned before going out.
+- **"No GPS fix" instead of "first steps"** on the shrines card while the phone doesn't know where you are.
+- **Walks no longer land in the future:** fixes take the phone's own clock, not a satellite clock that some receivers run months ahead; walks it misdated move back to the days they were walked.
+- **The counter of turned keys reads right in Russian** for 21, 31 and so on.
+<!-- tg
+Святилища дня снова видны дома: утром их расставляет последняя ночная позиция телефона, так что маршрут можно прикинуть ещё до выхода.
+Пока телефон не знает, где вы, в карточке святилищ теперь так и написано: нет GPS-фикса.
+Прогулки больше не уезжают в будущее из-за сбитых часов спутникового приёмника, а уже уехавшие возвращаются в свои дни.
+-->
+
 ## [1.13.0] - 2026-11-30
 ### Added
 - **Finery:** trails for your walk, monuments in marble, bronze, jade, obsidian or gold, level frames and chest bursts (#109).
