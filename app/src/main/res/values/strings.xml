@@ -679,7 +679,7 @@
     <string name="craft_have">In the bag: %1$d</string>
     <string name="craft_cost">Costs %1$d gold and %2$d shards. You have %3$d shards</string>
     <string name="craft_star">Falling star</string>
-    <string name="craft_star_text">Falls where you stand and clears the mist %1$d m around. The cells count toward the day</string>
+    <string name="craft_star_text">Falls where you choose in the land you stand in and clears the mist %1$d m around. The cells count toward the day</string>
     <string name="craft_compass">Seeker\'s compass</string>
     <string name="craft_compass_text">Points to the nearest epic or legendary chest within %1$d km. The chest shows through the mist until the week ends</string>
     <string name="craft_key">Golden key</string>
@@ -731,4 +731,45 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
+    <string name="gear_altars">Altar-keeper\'s seal</string>
+    <string name="gear_altars_text">Altars stand up to %1$d m apart</string>
+    <string name="gear_altars_gather">A closed ring also opens the week\'s chests inside it</string>
+    <string name="gear_altars_gather_from">From level %1$d a closed ring also opens the chests inside it</string>
+    <string name="gear_altars_more">a ring opens the chests inside</string>
+    <string name="expedition_drop_q">Turn back from the expedition?</string>
+    <string name="expedition_drop_text">Camps reached: %1$d of %2$d. Turn back and the expedition ends; the %3$d gold paid for it doesn\'t come back.</string>
+    <string name="star_aim_hint">Tap the map where the star should fall: anywhere in %1$s, the land you stand in. It clears the mist %2$d m around</string>
+    <string name="star_aim_out">The star falls only in the land you stand in: %1$s, outlined in gold</string>
+    <string name="star_drop">Let it fall</string>
+    <string name="monument_move">Move it here</string>
+    <string name="monument_move_far">To move the monument, come to this land: it will stand where you stand.</string>
+    <string name="monument_move_q">Move the monument here?</string>
+    <string name="monument_move_text">It will stand where you stand now, its words with it. Moving costs %1$d gold, you have %2$d. Each move costs twice the last: the next will be %3$d.</string>
+    <string name="panel_fold">Fold the panel</string>
+    <string name="panel_unfold">Unfold the panel</string>
+    <string name="panel_folded">Goals and the journey</string>
+    <string name="star_limit">A star has already fallen today. The next may fall tomorrow</string>
+    <string name="look_gift">New Year’s gift</string>
+    <string name="look_gift_text">Not sold: it is the gift of New Year’s Eve, for a walk of %1$s on 31 December.</string>
+    <string name="trail_garland">Garland</string>
+    <string name="trail_garland_text">A wire hung with coloured bulbs that twinkle in turn</string>
+    <string name="burst_fireworks">Fireworks</string>
+    <string name="burst_fireworks_text">Shells climb and burst into rings of sparks</string>
+    <string name="holiday_eyebrow">New Year · until 31 December</string>
+    <string name="holiday_title">Winter lights</string>
+    <string name="holiday_text">Every December day that keeps your streak lights a light on the tree, and each light is a gift: %1$d gold and %2$d experience, every %3$dth with %4$d shards too.</string>
+    <string name="holiday_lit">Lights lit: %1$d of %2$d</string>
+    <plurals name="holiday_take">
+        <item quantity="one">Take %1$d gift</item>
+        <item quantity="other">Take %1$d gifts</item>
+    </plurals>
+    <string name="holiday_night">New Year’s Eve, 31 December</string>
+    <string name="holiday_night_text">Task: walk %1$s on 31 December.\nReward: a legendary relic, %2$d gold, %3$d experience, plus a garland for your trail on the map and fireworks for opening chests. Neither is sold in the shop.\nAll that day the mist around you clears half again as wide.</string>
+    <plurals name="holiday_night_in">
+        <item quantity="one">%1$d day to New Year’s Eve.</item>
+        <item quantity="other">%1$d days to New Year’s Eve.</item>
+    </plurals>
+    <string name="holiday_night_take">Open the night’s gift</string>
+    <string name="holiday_night_taken">The night’s gift is yours. Happy New Year!</string>
+    <string name="holiday_night_missed">31 December fell short of %1$s, so the night’s gift was missed. The gifts of the lights you lit can still be taken.</string>
 </resources>

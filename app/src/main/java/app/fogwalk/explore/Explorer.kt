@@ -133,7 +133,8 @@ sealed interface GameEvent {
 }
 
 /** How a purchase went. */
-enum class Bought { OK, NO_GOLD, NO_FIX, NOTHING, BUSY, FAR, NO_SHARDS }
+/** [LIMIT]: no more of it today. */
+enum class Bought { OK, NO_GOLD, NO_FIX, NOTHING, BUSY, FAR, NO_SHARDS, LIMIT }
 
 /**
  * Turns positions into explored ground. Fixes are processed one at a time on a single worker:
@@ -323,7 +324,9 @@ class Explorer(
         upkeep(day)
         val s = settings.now()
         val radius = Bonds.revealM(s, local.hour) * (if (s.lanternUntil > f.time) Shop.LANTERN_FACTOR else 1.0) *
-            if (WeekEvents.on(day) == WeekEvent.CLEAR_SKY) WeekEvents.CLEAR_FACTOR else 1.0
+            (if (WeekEvents.on(day) == WeekEvent.CLEAR_SKY) WeekEvents.CLEAR_FACTOR else 1.0) *
+            // New Year's Eve: the mist parts wider all day.
+            if (day == app.fogwalk.domain.Holiday.NIGHT) app.fogwalk.domain.Holiday.NIGHT_FACTOR else 1.0
 
         // The way from the last committed point, filled in so a walk leaves a continuous corridor.
         val points = ArrayList<Pair<Double, Double>>()
@@ -694,6 +697,24 @@ class Explorer(
         Bought.OK
     }
 
+    /**
+     * Moves a raised monument to where the walker stands, in its own land, for gold (#130); each move of it
+     * costs twice the last. The words carved on it go along.
+     */
+    suspend fun moveMonument(sector: Long): Bought = withContext(worker) {
+        if ((monuments[sector] ?: 0) == 0) return@withContext Bought.NOTHING
+        when (standingIn(sector)) {
+            null -> return@withContext Bought.NO_FIX
+            false -> return@withContext Bought.FAR
+            else -> Unit
+        }
+        val fix = _live.value.fix!!
+        val price = Monuments.movePrice(Monuments.moves(sector, db.dao().ledger()))
+        if (!buy(Monuments.moveItem(sector), price)) return@withContext Bought.NO_GOLD
+        settings.update { it.copy(sites = it.sites + (sector to Monuments.Site(fix.lat, fix.lon, it.sites[sector]?.words.orEmpty()))) }
+        Bought.OK
+    }
+
     /** Carves [words] on the monument of [sector]; blank words wipe it clean. */
     fun inscribe(sector: Long, words: String) {
         scope.launch(worker) {
@@ -788,16 +809,20 @@ class Explorer(
         val s = settings.now()
         if (s.altars <= 0) return@withContext Bought.NOTHING
         val last = s.ring.lastOrNull()
-        if (last != null && Grid.distance(last.first, last.second, fix.lat, fix.lon) > Altars.MAX_SIDE_M) return@withContext Bought.FAR
+        if (last != null && Grid.distance(last.first, last.second, fix.lat, fix.lon) > Altars.sideM(s.gear)) return@withContext Bought.FAR
         settings.update { it.copy(altars = it.altars - 1, ring = it.ring + (fix.lat to fix.lon)) }
         Bought.OK
     }
 
-    /** Closes the ring: the mist inside lifts and the altars are spent. */
+    /**
+     * Closes the ring: the mist inside lifts and the altars are spent. With the altars' gear far enough along,
+     * the week's chests inside open too (#100): the ring was walked around for them.
+     */
     suspend fun closeRing(): Bought = withContext(worker) {
-        val ring = settings.now().ring
+        val s = settings.now()
+        val ring = s.ring
         if (ring.size < Altars.MIN) return@withContext Bought.NOTHING
-        if (!Altars.canClose(ring)) return@withContext Bought.FAR
+        if (!Altars.canClose(ring, s.gear)) return@withContext Bought.FAR
         val now = System.currentTimeMillis()
         val fresh = ArrayList<Long>()
         val touched = HashSet<Long>()
@@ -832,7 +857,28 @@ class Explorer(
         settings.update { it.copy(ring = emptyList()) }
         if (fresh.isNotEmpty()) fog.changed()
         _events.tryEmit(GameEvent.RingClosed(fresh.size))
+        if (Altars.gathers(s.gear)) gatherInside(ring, now, s)
         Bought.OK
+    }
+
+    /** Opens the week's chests inside [ring], counting them for the day like chests walked up to. */
+    private suspend fun gatherInside(ring: List<Pair<Double, Double>>, now: Long, s: app.fogwalk.data.Settings) {
+        val lat = ring.sumOf { it.first } / ring.size
+        val lon = ring.sumOf { it.second } / ring.size
+        val radius = ring.maxOf { Grid.distance(lat, lon, it.first, it.second) }
+        val day = Instant.ofEpochMilli(now).atZone(zone()).toLocalDate().toEpochDay()
+        val week = Caches.week(day)
+        val done = db.dao().findKeys("c:$week:").toHashSet()
+        var n = 0
+        var rare = 0
+        for (c in Caches.near(lat, lon, radius, week)) {
+            if (c.key in done || !Altars.contains(ring, c.lat, c.lon)) continue
+            if (open(c, now, s)) {
+                n++
+                if (c.rarity >= Rarity.RARE) rare++
+            }
+        }
+        if (n > 0) editDay(day) { it.copy(caches = it.caches + n, rare = it.rare + rare) }
     }
 
     /** Takes the altars back up into the satchel. */
@@ -995,7 +1041,7 @@ class Explorer(
     /** The next step of a piece of gear. */
     suspend fun buyGear(id: String): Bought = withContext(worker) {
         val level = settings.now().gear[id] ?: 0
-        val price = Gear.price(level) ?: return@withContext Bought.BUSY
+        val price = Gear.price(id, level) ?: return@withContext Bought.BUSY
         if (!buy("gear:$id:${level + 1}", price)) return@withContext Bought.NO_GOLD
         settings.update { it.copy(gear = it.gear + (id to level + 1)) }
         Bought.OK
@@ -1127,15 +1173,23 @@ class Explorer(
         return true
     }
 
-    /** A falling star: the mist lifts all around where the walker stands (#81), and the ground counts for the day. */
-    suspend fun useStar(): Bought = withContext(worker) {
-        val fix = _live.value.fix?.takeIf { it.time > 0 && it.accuracy <= ALTAR_ACCURACY } ?: return@withContext Bought.NO_FIX
+    /** The land the walker stands in, by a fix good enough to aim a star or set a stone by; null without one. */
+    fun landHere(): Long? = _live.value.fix?.takeIf { it.time > 0 && it.accuracy <= ALTAR_ACCURACY }?.let { Grid.sector(Grid.cell(it.lat, it.lon)) }
+
+    /**
+     * A falling star: the mist lifts all around ([lat], [lon]) (#81), a point the walker chose in the land they
+     * stand in (#132), and the ground counts for the day.
+     */
+    suspend fun useStar(lat: Double, lon: Double): Bought = withContext(worker) {
+        val here = landHere() ?: return@withContext Bought.NO_FIX
+        if (Grid.sector(Grid.cell(lat, lon)) != here) return@withContext Bought.FAR
+        if (Workshop.starsOn(today(), db.dao().ledger(), zone()) >= Workshop.STARS_A_DAY) return@withContext Bought.LIMIT
         val now = System.currentTimeMillis()
         if (!spend("star", now)) return@withContext Bought.BUSY
         val fresh = ArrayList<Long>()
         val touched = HashSet<Long>()
         val newSectors = HashSet<Long>()
-        Grid.around(fix.lat, fix.lon, Workshop.STAR_M) { k ->
+        Grid.around(lat, lon, Workshop.STAR_M) { k ->
             val sector = Grid.sector(k)
             val wasNew = fog.count(sector, Grid.SECTOR_Z) == 0
             if (fog.add(k)) {
@@ -1225,6 +1279,43 @@ class Explorer(
             _events.tryEmit(GameEvent.Opened(find))
             grantSets(f.time)
         }
+    }
+
+    /** Takes the gifts of the feast's lights lit and not yet taken (see [app.fogwalk.domain.Holiday]); returns how many. */
+    suspend fun claimLights(): Int = withContext(worker) {
+        ready.await()
+        val dao = db.dao()
+        val h = app.fogwalk.domain.Holiday
+        val taken = h.taken(dao.ledger())
+        val now = System.currentTimeMillis()
+        var n = taken.size
+        var got = 0
+        for (day in h.lit(dao.days(), today())) {
+            if (day in taken) continue
+            if (dao.grant(h.gift(day, ++n, now)) != -1L) got++
+        }
+        got
+    }
+
+    /**
+     * The New Year's Eve gift, once the eve's walk was long enough: gold and experience, the garland trail and the
+     * fireworks burst, put on at once, and a legendary relic shown like a chest's, bursting in fireworks.
+     */
+    suspend fun claimNight(): Boolean = withContext(worker) {
+        ready.await()
+        val dao = db.dao()
+        val h = app.fogwalk.domain.Holiday
+        if (!h.nightReady(dao.days(), dao.ledger(), today())) return@withContext false
+        val now = System.currentTimeMillis()
+        if (dao.grant(Entry(h.NIGHT_REF, now, h.NIGHT_COINS, h.NIGHT_XP)) == -1L) return@withContext false
+        settings.update {
+            it.copy(
+                owned = it.owned + h.GARLAND + h.FIREWORKS,
+                looks = it.looks + ("trail" to h.GARLAND.substringAfter(':')) + ("burst" to h.FIREWORKS.substringAfter(':')),
+            )
+        }
+        giveRelic("ny:relic", Rarity.LEGENDARY, now, 2027L, 0, 0)
+        true
     }
 
     /** Opens what can be bought: a fog style, a boost or a shield. False when sparks run short. */

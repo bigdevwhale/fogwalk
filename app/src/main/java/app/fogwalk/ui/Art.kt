@@ -144,6 +144,7 @@ object Art {
         "senses" -> R.drawable.gear_senses
         "satchel" -> R.drawable.gear_satchel
         "boots" -> R.drawable.gear_boots
+        "altars" -> R.drawable.item_altar
         else -> R.drawable.item_hook
     }
 }

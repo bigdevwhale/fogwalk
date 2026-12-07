@@ -106,6 +106,7 @@ private fun lookRes(look: Looks.Look): Pair<Int, Int> = when (look.key) {
     "trail:frost" -> R.string.trail_frost to R.string.trail_frost_text
     "trail:fireflies" -> R.string.trail_fireflies to R.string.trail_fireflies_text
     "trail:paws" -> R.string.trail_paws to R.string.trail_paws_text
+    "trail:garland" -> R.string.trail_garland to R.string.trail_garland_text
     "stone:stone" -> R.string.stone_stone to R.string.stone_stone_text
     "stone:marble" -> R.string.stone_marble to R.string.stone_marble_text
     "stone:bronze" -> R.string.stone_bronze to R.string.stone_bronze_text
@@ -122,5 +123,6 @@ private fun lookRes(look: Looks.Look): Pair<Int, Int> = when (look.key) {
     "burst:petals" -> R.string.burst_petals to R.string.burst_petals_text
     "burst:snow" -> R.string.burst_snow to R.string.burst_snow_text
     "burst:stars" -> R.string.burst_stars to R.string.burst_stars_text
+    "burst:fireworks" -> R.string.burst_fireworks to R.string.burst_fireworks_text
     else -> R.string.burst_embers to R.string.burst_embers_text
 }

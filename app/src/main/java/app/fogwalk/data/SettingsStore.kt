@@ -101,6 +101,8 @@ data class Settings(
     val compass: app.fogwalk.domain.Rumor? = null,
     /** The expedition under way. */
     val expedition: app.fogwalk.domain.Expedition? = null,
+    /** The map's bottom panel folded down to a line, so the bottom of the map shows (#121). */
+    val panelFolded: Boolean = false,
 ) {
     fun look(kind: app.fogwalk.domain.Looks.Kind): String = app.fogwalk.domain.Looks.chosen(looks, kind)
 }
@@ -155,6 +157,7 @@ class SettingsStore(context: Context) {
         luck = this[LUCK] ?: 0,
         compass = this[COMPASS]?.let { app.fogwalk.domain.Rumor.decode(it) },
         expedition = this[EXPEDITION]?.let { app.fogwalk.domain.Expedition.decode(it) },
+        panelFolded = this[PANEL_FOLDED] ?: false,
     )
 
     suspend fun now(): Settings = settings.first()
@@ -206,6 +209,7 @@ class SettingsStore(context: Context) {
             it[LUCK] = s.luck
             it[COMPASS] = s.compass?.encode().orEmpty()
             it[EXPEDITION] = s.expedition?.encode().orEmpty()
+            it[PANEL_FOLDED] = s.panelFolded
         }
     }
 
@@ -254,5 +258,6 @@ class SettingsStore(context: Context) {
         val LUCK = intPreferencesKey("luck")
         val COMPASS = stringPreferencesKey("compass")
         val EXPEDITION = stringPreferencesKey("expedition")
+        val PANEL_FOLDED = booleanPreferencesKey("panel_folded")
     }
 }

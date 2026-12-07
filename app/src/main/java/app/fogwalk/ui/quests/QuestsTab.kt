@@ -142,6 +142,7 @@ fun QuestsTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             return@Column
         }
 
+        if (app.fogwalk.domain.Holiday.shown(data.today)) HolidayCard(data, imperial)
         StreakCard(data)
 
         SectionTitle(stringResource(R.string.quests_daily))
@@ -310,6 +311,98 @@ private fun QuestCard(q: Quest, data: GameData, imperial: Boolean, weekly: Boole
         } else if (!claimed && onShow != null) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.show_on_map), style = UType.Small.copy(color = U.c.flame))
+        }
+    }
+}
+
+/**
+ * Winter lights (see [app.fogwalk.domain.Holiday]): a light on the tree for every day of December that kept the
+ * streak, the gifts of those not taken yet, and New Year's Eve with its walk and its gift.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun HolidayCard(data: GameData, imperial: Boolean) {
+    val h = app.fogwalk.domain.Holiday
+    val container = LocalContext.current.container
+    val lit = h.lit(data.days, data.today).toSet()
+    val taken = h.taken(data.ledger)
+    val waiting = lit.count { it !in taken }
+    val eve = data.days.firstOrNull { it.day == h.NIGHT }?.meters ?: 0.0
+    val nightTaken = data.ledger.any { it.ref == h.NIGHT_REF }
+    Spacer(Modifier.height(14.dp))
+    UCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(U.c.skySoft), contentAlignment = Alignment.Center) {
+                app.fogwalk.ui.ArtImage(R.drawable.ui_snowflake, Modifier.size(40.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.holiday_eyebrow).uppercase(), style = UType.Eyebrow.copy(color = U.c.gold))
+                Text(stringResource(R.string.holiday_title), style = UType.Strong.copy(fontSize = 17.sp))
+                Text(
+                    stringResource(R.string.holiday_text, h.LIGHT_COINS, h.LIGHT_XP, h.SHARDS_EVERY, h.LIGHT_SHARDS),
+                    style = UType.Muted,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        // The tree's lights, a day each: lit in gold, today ringed, days still to come faint.
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (i in 0 until h.LIGHTS) {
+                val day = h.FIRST + i
+                val on = day in lit
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape)
+                        .background(if (on) U.c.gold else if (day < data.today) U.c.surface2 else U.c.surface2.copy(alpha = 0.5f))
+                        .then(if (day == data.today) Modifier.border(2.dp, U.c.flame, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text((i + 1).toString(), style = UType.Small.copy(fontSize = 10.sp, color = if (on) Color.White else U.c.faint))
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.holiday_lit, lit.size, h.LIGHTS), style = UType.Small)
+        if (waiting > 0) {
+            Spacer(Modifier.height(10.dp))
+            app.fogwalk.ui.components.PrimaryButton(
+                pluralStringResource(R.plurals.holiday_take, waiting, waiting),
+                { container.scope.launch { container.explorer.claimLights() } },
+                Modifier.fillMaxWidth(), color = U.c.gold, icon = Icons.Rounded.AutoAwesome,
+            )
+        }
+        // New Year's Eve.
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.holiday_night), style = UType.Strong)
+        Spacer(Modifier.height(2.dp))
+        val need = app.fogwalk.ui.nightDistance(imperial)
+        when {
+            nightTaken -> Text(stringResource(R.string.holiday_night_taken), style = UType.Muted)
+            data.today < h.NIGHT -> {
+                val left = (h.NIGHT - data.today).toInt()
+                Text(stringResource(R.string.holiday_night_text, need, h.NIGHT_COINS, h.NIGHT_XP), style = UType.Muted)
+                Spacer(Modifier.height(4.dp))
+                Text(pluralStringResource(R.plurals.holiday_night_in, left, left), style = UType.Strong, color = U.c.flame)
+            }
+            data.today == h.NIGHT || eve >= h.NIGHT_M -> {
+                Text(stringResource(R.string.holiday_night_text, need, h.NIGHT_COINS, h.NIGHT_XP), style = UType.Muted)
+                Spacer(Modifier.height(6.dp))
+                Bar((eve / h.NIGHT_M).toFloat().coerceIn(0f, 1f), Modifier.fillMaxWidth().height(6.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(distance(eve, imperial) + " / " + need, style = UType.Small)
+                if (eve >= h.NIGHT_M) {
+                    Spacer(Modifier.height(10.dp))
+                    app.fogwalk.ui.components.PrimaryButton(
+                        stringResource(R.string.holiday_night_take),
+                        { container.scope.launch { container.explorer.claimNight() } },
+                        Modifier.fillMaxWidth(), color = U.c.flame, icon = Icons.Rounded.AutoAwesome,
+                    )
+                }
+            }
+            else -> Text(stringResource(R.string.holiday_night_missed, need), style = UType.Muted)
         }
     }
 }

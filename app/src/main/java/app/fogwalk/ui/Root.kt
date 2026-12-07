@@ -99,6 +99,15 @@ class Go(private val nav: NavHostController, private val setTab: (Tab) -> Unit) 
     fun road() = nav.navigate("road")
     fun tab(t: Tab) = setTab(t)
     fun back() = nav.popBackStack()
+
+    /** True while the map waits for the walker to choose where a falling star lands (#132). */
+    val starAim = MutableStateFlow(false)
+
+    /** Opens the map to aim a falling star from the bag. */
+    fun aimStar() {
+        starAim.value = true
+        setTab(Tab.MAP)
+    }
 }
 
 /** Where the map should look when it opens next: the beacon, a cache, a sector. */

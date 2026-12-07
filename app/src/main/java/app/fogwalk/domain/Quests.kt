@@ -127,7 +127,31 @@ object Altars {
     fun closing(ring: List<Pair<Double, Double>>): Double =
         if (ring.size < 2) 0.0 else Grid.distance(ring.last().first, ring.last().second, ring.first().first, ring.first().second)
 
-    fun canClose(ring: List<Pair<Double, Double>>) = ring.size >= MIN && closing(ring) <= MAX_SIDE_M
+    /** The longest side the walker's altars allow: their gear lengthens it (#100). */
+    fun sideM(gear: Map<String, Int>): Double = MAX_SIDE_M + Gear.bonus(gear, "altars")
+
+    /** From this level of the altars' gear a closed ring also opens the week's chests inside it (#100). */
+    const val GATHER_FROM = 3
+
+    fun gathers(gear: Map<String, Int>): Boolean = (gear["altars"] ?: 0) >= GATHER_FROM
+
+    fun canClose(ring: List<Pair<Double, Double>>, gear: Map<String, Int> = emptyMap()) = ring.size >= MIN && closing(ring) <= sideM(gear)
+
+    /** True if ([lat], [lon]) lies inside the ring, by the same measure [inside] uses for cells. */
+    fun contains(ring: List<Pair<Double, Double>>, lat: Double, lon: Double): Boolean {
+        if (ring.size < MIN) return false
+        val px = Grid.mx(lon)
+        val py = Grid.my(lat)
+        var inside = false
+        var j = ring.lastIndex
+        for (i in ring.indices) {
+            val xi = Grid.mx(ring[i].second); val yi = Grid.my(ring[i].first)
+            val xj = Grid.mx(ring[j].second); val yj = Grid.my(ring[j].first)
+            if ((yi > py) != (yj > py) && px < xi + (py - yi) / (yj - yi) * (xj - xi)) inside = !inside
+            j = i
+        }
+        return inside
+    }
 
     /** Base cells whose centres lie inside the ring. */
     fun inside(ring: List<Pair<Double, Double>>, out: (Long) -> Unit) {
@@ -376,6 +400,20 @@ object Monuments {
         val (la, lo) = spot(sector, null)
         return app.fogwalk.geo.Grid.distance(site.lat, site.lon, la, lo) < 1.0
     }
+
+    /**
+     * Moving a raised monument to where the walker stands, in its own land (#130): for gold, each move of the same
+     * monument twice the last, so it is chosen with care rather than carried along on every walk.
+     */
+    const val MOVE = 250
+
+    fun moveItem(sector: Long) = "monmove:$sector"
+
+    /** How many times the monument on [sector] was moved for gold. */
+    fun moves(sector: Long, ledger: List<app.fogwalk.data.Entry>): Int = ledger.count { it.ref.startsWith("buy:${moveItem(sector)}:") }
+
+    /** The price of the next move after [moves] of them. */
+    fun movePrice(moves: Int): Int = MOVE shl moves.coerceIn(0, 20)
 
     /** When the monument on [sector] was first raised, from its purchases. */
     fun raisedAt(sector: Long, ledger: List<app.fogwalk.data.Entry>): Long? =

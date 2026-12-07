@@ -149,6 +149,12 @@ fun formatDistance(context: Context, meters: Double, imperial: Boolean = imperia
 @Composable
 fun distance(meters: Double, imperial: Boolean): String = formatDistance(LocalContext.current, meters, imperial)
 
+/** The New Year's Eve walk: exactly 2027 m where metres are used, so the year shows; miles as usual. */
+@Composable
+fun nightDistance(imperial: Boolean): String =
+    if (imperial) distance(app.fogwalk.domain.Holiday.NIGHT_M, true)
+    else LocalContext.current.getString(R.string.unit_m, app.fogwalk.domain.Holiday.NIGHT_M.toInt())
+
 /** Explored area: square metres while small, then km² or mi². */
 @Composable
 fun area(m2: Double, imperial: Boolean): String {

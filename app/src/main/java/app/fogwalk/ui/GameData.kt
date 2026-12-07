@@ -124,7 +124,12 @@ class GameData(
     /** The last day the walker went a kilometre, for the companion's mood; null if never. */
     val lastWalkDay: Long? = days.lastOrNull { app.fogwalk.domain.Road.meters(it) >= app.fogwalk.domain.Bonds.GIFT_M }?.day
 
-    val toClaim: Int = (quests + weekly).count { claimable(it) } + (if (giftReady) 1 else 0) + (if (satchel.isNotEmpty()) 1 else 0)
+    /** Winter lights: gifts of lights lit and not taken, and the New Year's Eve gift once walked for. */
+    val holidayGifts: Int = app.fogwalk.domain.Holiday.taken(ledger).let { t -> app.fogwalk.domain.Holiday.lit(days, today).count { it !in t } } +
+        if (app.fogwalk.domain.Holiday.nightReady(days, ledger, today)) 1 else 0
+
+    val toClaim: Int = (quests + weekly).count { claimable(it) } + (if (giftReady) 1 else 0) + (if (satchel.isNotEmpty()) 1 else 0) +
+        (if (holidayGifts > 0) 1 else 0)
 
     fun share(sector: Long): Double {
         val i = sectors.first.indexOf(sector)

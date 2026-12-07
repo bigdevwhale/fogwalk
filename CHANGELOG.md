@@ -8,6 +8,24 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-07
+### Added
+- **Winter lights:** each December streak day lights a gift of gold and XP, every fifth with shards.
+- **New Year's Eve:** walk 2027 m on 31 December for a legendary relic, 2027 gold, a garland trail and fireworks.
+- **A falling star lands where you choose** in your own land, once a day (#132).
+- **The altar-keeper's seal:** altars stand farther apart, a ring opens chests inside (#100).
+- **Monuments can be moved** for gold, each move twice the last (#130).
+- **The map's bottom panel folds** (#121).
+### Changed
+- **An expedition asks before it is given up** (#118).
+<!-- tg
+Зимние огни: каждый день серии в декабре зажигает подарок с золотом и опытом, каждый пятый ещё и с осколками.
+31 декабря пройдите 2027 м: легендарная реликвия, 2027 золота, гирлянда для следа и фейерверк.
+Падающая звезда падает куда выберете в своей земле, раз в день.
+Печать хранителя алтарей: алтари дальше друг от друга, а круг открывает сундуки внутри.
+Памятник можно перенести за золото, нижнюю панель карты можно свернуть.
+-->
+
 ## [1.13.1] - 2026-12-01
 ### Fixed
 - **The day's shrines show up indoors again:** in the morning the phone's last place from the night sets them, so the day can be planned before going out.

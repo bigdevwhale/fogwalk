@@ -79,9 +79,30 @@ object LookArt {
                     paw(c, x + nx, y + ny, angle, d, 0xC85A3B22.toInt())
                 }
             }
+            // The New Year's Eve gift: a dark wire hung with bulbs of four colours, each twinkling in its turn.
+            "garland" -> {
+                stroke(c, path, 0xFF2E3B2A.toInt(), 1.8f * d)
+                along(path, 16 * d) { x, y, angle, i ->
+                    val color = GARLAND[i % GARLAND.size]
+                    val a = (0.5 + 0.5 * sin(t / 300.0 + i * 1.9)).toFloat()
+                    val r = (6 + 3 * a) * d
+                    dot.shader = RadialGradient(x, y, r, intArrayOf(withAlpha(color, (70 + 140 * a).toInt()), withAlpha(color, 0)), null, Shader.TileMode.CLAMP)
+                    c.drawCircle(x, y, r, dot)
+                    dot.shader = null
+                    // The bulb hangs off the wire, its cap toward it.
+                    val nx = -sin(angle) * 2.2f * d
+                    val ny = cos(angle) * 2.2f * d
+                    dot.color = color
+                    c.drawCircle(x + nx, y + ny, 2.6f * d, dot)
+                    dot.color = withAlpha(0xFFFFFFFF.toInt(), (120 + 135 * a).toInt())
+                    c.drawCircle(x + nx - 0.7f * d, y + ny - 0.7f * d, 0.9f * d, dot)
+                }
+            }
             else -> stroke(c, path, withAlpha(accent, 170), 4 * d)
         }
     }
+
+    private val GARLAND = intArrayOf(0xFFE8453C.toInt(), 0xFFF2C14E.toInt(), 0xFF3FA6E8.toInt(), 0xFF4CC26A.toInt())
 
     private fun stroke(c: Canvas, path: Path, color: Int, width: Float) {
         line.color = color

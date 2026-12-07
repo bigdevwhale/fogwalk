@@ -50,11 +50,13 @@ fun Confetti(key: Any, modifier: Modifier = Modifier, style: String = "confetti"
         "snow" -> listOf(Color(0xFFFFFFFF), Color(0xFFE3F1FF), Color(0xFFC9E2FA))
         "stars" -> listOf(Color(0xFFFFE07A), Color(0xFFFFF6D0), Color(0xFFF2C14E))
         "embers" -> listOf(Color(0xFFFF8A3D), Color(0xFFFFC44D), Color(0xFFFF5A1F))
+        "fireworks" -> listOf(Color(0xFFFF5A5A), Color(0xFFFFD45A), Color(0xFF6AD1FF), Color(0xFF9DFF7A), Color(0xFFE48BFF))
         else -> listOf(U.c.accent, U.c.gold, U.c.sage, U.c.sky, U.c.rose, U.c.violet)
     }
     val count = when (style) {
         "coins", "stars" -> 46
         "snow" -> 70
+        "fireworks" -> 120
         else -> 90
     }
     val pieces = remember(key, style) {
@@ -73,12 +75,42 @@ fun Confetti(key: Any, modifier: Modifier = Modifier, style: String = "confetti"
     Canvas(modifier) {
         // Sizes were set for a phone of about 2.75 px a dp; others scale.
         val k = density / 2.75f
-        pieces.forEach { p ->
+        pieces.forEachIndexed { i, p ->
             // Played once, all pieces go together; looped, each runs on its own phase so the burst never empties.
             val t = (if (loop) (elapsed + (p.rot / 360f * span).toLong()) % span else elapsed) / 1000f
             val fade = if (loop) (1f - abs(t / 3.2f - 0.5f) * 2f).coerceIn(0f, 1f).let { kotlin.math.sqrt(it) }
                 else (1f - (t - 2.2f).coerceAtLeast(0f)).coerceIn(0f, 1f)
             when (style) {
+                // The New Year's Eve gift: shells rise, burst into rings of sparks one after another, and the sparks sag and fade.
+                "fireworks" -> {
+                    val shell = i % FIREWORK_SHELLS
+                    val tt = (if (loop) ((elapsed + shell * span / FIREWORK_SHELLS) % span) else elapsed) / 1000f - shell * 0.25f * (if (loop) 0f else 1f)
+                    if (tt < 0f) return@forEachIndexed
+                    val rnd = Random(key.hashCode() * 31 + shell)
+                    val cx = (0.2f + 0.6f * rnd.nextFloat()) * size.width
+                    val cy = (0.14f + 0.3f * rnd.nextFloat()) * size.height
+                    val color = colors[(shell + key.hashCode()).mod(colors.size)]
+                    val rise = 0.45f
+                    if (tt < rise) {
+                        // The shell climbing, drawn once per shell.
+                        if (i < FIREWORK_SHELLS) {
+                            val y = size.height - (size.height - cy) * (tt / rise)
+                            drawCircle(Color(0xFFFFF4C8), 3.5f * k, Offset(cx, y))
+                            drawLine(Color(0x88FFD27A), Offset(cx, y), Offset(cx, y + 26f * k), 2f * k)
+                        }
+                        return@forEachIndexed
+                    }
+                    val s = tt - rise
+                    val a = (1f - s / 1.7f).coerceIn(0f, 1f)
+                    if (a <= 0f) return@forEachIndexed
+                    val dir = Math.toRadians(p.rot.toDouble())
+                    val reach = size.minDimension * (0.22f + 0.26f * p.speed) * (1f - kotlin.math.exp(-3.2f * s))
+                    val x = cx + (cos(dir) * reach).toFloat()
+                    val y = cy + (sin(dir) * reach).toFloat() + 60f * k * s * s
+                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = a), color.copy(alpha = 0f)), Offset(x, y), 14f * k), 14f * k, Offset(x, y))
+                    drawCircle(color.copy(alpha = a), 4f * k, Offset(x, y))
+                    drawCircle(Color.White.copy(alpha = a * 0.9f), 2.2f * k, Offset(x, y))
+                }
                 // Embers rise from below and go out.
                 "embers" -> {
                     val y = (1.05f + p.y - p.speed * t * 0.55f) * size.height
@@ -132,6 +164,8 @@ private fun star(x: Float, y: Float, r: Float): Path = Path().apply {
     }
     close()
 }
+
+private const val FIREWORK_SHELLS = 5
 
 private class Piece(val x: Float, val y: Float, val speed: Float, val rot: Float, val drift: Float, val color: Color)
 

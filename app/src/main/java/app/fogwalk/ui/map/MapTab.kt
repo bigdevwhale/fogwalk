@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,8 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.GpsOff
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -188,6 +191,12 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     var turned by remember { mutableStateOf(0f) }
     var pick by remember { mutableStateOf<Pick?>(null) }
     val toasts = remember { mutableStateListOf<Toast>() }
+    // A falling star from the bag, aimed by a tap anywhere in the land the walker stands in (#132).
+    val aiming by go.starAim.collectAsStateWithLifecycle()
+    var aimAt by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    val aimLand = if (aiming) live.fix?.takeIf { it.time > 0 && it.accuracy <= app.fogwalk.explore.Explorer.ALTAR_ACCURACY }
+        ?.let { Grid.sector(Grid.cell(it.lat, it.lon)) } else null
+    val aimOk = aimLand != null && aimAt?.let { (la, lo) -> Grid.sector(Grid.cell(la, lo)) == aimLand } == true
     // A chest opened, by walking up or by the hook, lets go of its card.
     LaunchedEffect(data.opened) {
         if ((pick as? Pick.OfCache)?.cache?.key in data.opened) pick = null
@@ -197,6 +206,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         WorldOverlay(
             container.fog, density,
             onPick = { pick = it },
+            onAim = { la, lo -> aimAt = la to lo },
             onLongPress = if (BuildConfig.DEBUG) { lat, lon -> explorer.simulateTo(lat, lon) } else null,
             sprite = Sprites(context.applicationContext)::get,
         )
@@ -278,7 +288,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         shrines = shrines?.shrines.orEmpty(), shrineChosen = shrines?.chosen, shrineReached = data.todayRow.beacon, ring = s.ring,
         week = data.week, opened = data.opened + s.dismissed, radar = s.radarUntil > data.now,
         style = s.fog, density = s.fogDensity, rarityColors = rarityColors, accent = accent, gold = gold, shadow = shadowInk,
-        picked = (pick as? Pick.OfLand)?.sector,
+        picked = if (aiming) aimLand else (pick as? Pick.OfLand)?.sector,
         senseM = app.fogwalk.domain.Bonds.senseM(s), rumor = data.rumor?.key, treasure = s.treasure, race = raceView,
         reach = when (val p = pick) {
             is Pick.OfCache -> Triple(p.cache.lat, p.cache.lon, app.fogwalk.domain.Bonds.openM(s))
@@ -290,6 +300,8 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         trailStyle = s.look(app.fogwalk.domain.Looks.Kind.TRAIL),
         stone = s.look(app.fogwalk.domain.Looks.Kind.STONE),
         expedition = s.expedition,
+        aiming = aiming, aim = aimAt.takeIf { aiming }, aimOk = aimOk, aimM = app.fogwalk.domain.Workshop.STAR_M,
+        warn = U.c.danger.toArgb(),
     )
     LaunchedEffect(Unit) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -320,6 +332,27 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             } else mapView.controller.animateTo(GeoPoint(fix.lat, fix.lon))
         }
     }
+    // Aiming starts at the walker's feet, with their whole land in sight.
+    // Framed once per land: a fix whose accuracy wavers about the limit must not snatch the map back.
+    var aimFramed by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(aiming, aimLand) {
+        if (!aiming) {
+            aimAt = null
+            aimFramed = null
+            return@LaunchedEffect
+        }
+        pick = null
+        val here = live.fix?.takeIf { it.time > 0 } ?: return@LaunchedEffect
+        if (aimAt == null) aimAt = here.lat to here.lon
+        val land = aimLand ?: return@LaunchedEffect
+        if (aimFramed == land) return@LaunchedEffect
+        aimFramed = land
+        while (mapView.width == 0) delay(50)
+        follow = false
+        mapView.controller.setZoom(14.6)
+        mapView.controller.animateTo(GeoPoint(Grid.centerLat(land, Grid.SECTOR_Z), Grid.centerLon(land, Grid.SECTOR_Z)))
+    }
+    androidx.activity.compose.BackHandler(enabled = aiming) { go.starAim.value = false }
     LaunchedEffect(Unit) {
         focus.collect { f ->
             if (f == null) return@collect
@@ -428,6 +461,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            if (aiming) {
+                StarAim(data, aimLand, aimAt, aimOk) { go.starAim.value = false }
+                return@Column
+            }
             pick?.let { p -> PickCard(p, data, imperial, raceView) { pick = null } }
             Text(
                 stringResource(R.string.osm_credit), style = UType.Small.copy(fontSize = 10.sp, color = U.c.muted),
@@ -670,6 +707,58 @@ private fun PickCard(p: Pick, data: GameData, imperial: Boolean, race: RaceView?
     }
 }
 
+/** The falling star being aimed (#132): where it would fall, and the word to let it. */
+@Composable
+private fun StarAim(data: GameData, land: Long?, at: Pair<Double, Double>?, ok: Boolean, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val container = context.container
+    val c = content()
+    val have = data.settings.bag["star"] ?: 0
+    LaunchedEffect(have) { if (have <= 0) onDone() }
+    Column(Modifier.fillMaxWidth().frame(U.RLg, elevation = 10.dp).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            app.fogwalk.ui.ArtImage(R.drawable.relic_comet_tail, Modifier.size(42.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.craft_star) + if (have > 1) " ×$have" else "", style = UType.Strong)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    when {
+                        land == null -> stringResource(R.string.star_no_fix)
+                        !ok -> stringResource(R.string.star_aim_out, c.sectorName(land))
+                        else -> stringResource(R.string.star_aim_hint, c.sectorName(land), app.fogwalk.domain.Workshop.STAR_M.toInt())
+                    },
+                    style = UType.Muted,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PrimaryButton(
+                stringResource(R.string.star_drop),
+                {
+                    val (la, lo) = at ?: return@PrimaryButton
+                    container.scope.launch {
+                        val text = when (container.explorer.useStar(la, lo)) {
+                            Bought.OK -> null
+                            Bought.FAR -> context.getString(R.string.star_aim_out, c.sectorName(land ?: 0))
+                            Bought.NO_FIX -> context.getString(R.string.star_no_fix)
+                            Bought.LIMIT -> context.getString(R.string.star_limit)
+                            else -> null
+                        }
+                        withContext(Dispatchers.Main) {
+                            if (text != null) android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show()
+                            else onDone()
+                        }
+                    }
+                },
+                Modifier.weight(1f), enabled = ok, icon = Icons.Rounded.AutoAwesome,
+            )
+            Chip(stringResource(R.string.cancel), U.c.surface2, onClick = onDone)
+        }
+    }
+}
+
 /** A small rounded action inside a card. */
 @Composable
 private fun Chip(text: String, background: Color, color: Color = U.c.ink, onClick: () -> Unit) {
@@ -695,6 +784,8 @@ fun MonumentLine(sector: Long, data: GameData, here: Boolean) {
     var asking by remember { mutableStateOf(false) }
     var carving by remember { mutableStateOf(false) }
     var settling by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    val movePrice = Monuments.movePrice(Monuments.moves(sector, data.ledger))
     val say: (Bought) -> Unit = { b ->
         val text = when (b) {
             Bought.NO_GOLD -> R.string.not_enough
@@ -743,6 +834,37 @@ fun MonumentLine(sector: Long, data: GameData, here: Boolean) {
         }
         if (level > 0) Chip(stringResource(R.string.monument_words), U.c.surface2) { carving = true }
         if (level > 0 && Monuments.unsettled(sector, site) && here) Chip(stringResource(R.string.monument_settle), U.c.accentSoft) { settling = true }
+        // A monument already standing on its spot may move again within its land, for gold, dearer each time (#130).
+        if (level > 0 && !Monuments.unsettled(sector, site)) Row(
+            Modifier.clip(CircleShape).background(if (here) U.c.accentSoft else U.c.surface2).clickable { if (here) moving = true else say(Bought.FAR) }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.monument_move), style = UType.Strong.copy(fontSize = 14.sp))
+            Spacer(Modifier.width(8.dp))
+            CoinIcon(Modifier.size(13.dp), if (data.coins >= movePrice) U.c.gold else U.c.faint)
+            Spacer(Modifier.width(4.dp))
+            Text("%,d".format(movePrice), style = UType.Strong.copy(fontSize = 14.sp, color = if (data.coins >= movePrice) U.c.gold else U.c.faint))
+        }
+    }
+    if (level > 0 && !Monuments.unsettled(sector, site) && !here) {
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.monument_move_far), style = UType.Small)
+    }
+    if (moving) {
+        ConfirmDialog(
+            title = stringResource(R.string.monument_move_q),
+            text = stringResource(R.string.monument_move_text, movePrice, data.coins, Monuments.movePrice(Monuments.moves(sector, data.ledger) + 1)),
+            confirm = stringResource(R.string.monument_move),
+            onConfirm = {
+                moving = false
+                container.scope.launch {
+                    val b = container.explorer.moveMonument(sector)
+                    withContext(Dispatchers.Main) { say(b) }
+                }
+            },
+            onDismiss = { moving = false },
+        )
     }
     // Away from the land the move is not offered, so say how to get it (#93).
     if (level > 0 && Monuments.unsettled(sector, site) && !here) {
@@ -875,6 +997,16 @@ private fun BottomPanel(
             return@Column
         }
         val fix = live.fix?.takeIf { it.time > 0 }
+        val fold: (Boolean) -> Unit = { v -> container.scope.launch { container.settings.update { it.copy(panelFolded = v) } } }
+        // Folded to one line, so the bottom of the map shows (#121); the walk can still be started and stopped.
+        if (s.panelFolded) {
+            FoldedPanel(s.walking, live.walk, imperial, onUnfold = { fold(false) })
+            return@Column
+        }
+        Box(
+            Modifier.fillMaxWidth().offset(y = (-4).dp).height(18.dp).clip(U.RSm).clickable(onClickLabel = stringResource(R.string.panel_fold)) { fold(true) },
+            contentAlignment = Alignment.Center,
+        ) { GameIcon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.panel_fold), Modifier.size(18.dp), tint = U.c.faint) }
         // Each pursuit is a compass chip; tapping one opens its line and shows it on the map, so the map keeps the screen.
         val list = ventures(data, fix, imperial, race, onFocus, onShrine)
         var open by remember { mutableStateOf<String?>(null) }
@@ -949,6 +1081,45 @@ private fun BottomPanel(
     }
 }
 
+/** The bottom panel folded down (#121): a line to open it again, the walk's figures, and its start or stop. */
+@Composable
+private fun FoldedPanel(walking: Boolean, walk: app.fogwalk.data.Walk?, imperial: Boolean, onUnfold: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().clip(U.RSm).clickable(onClickLabel = stringResource(R.string.panel_unfold), onClick = onUnfold),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GameIcon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.panel_unfold), Modifier.size(24.dp), tint = U.c.muted)
+        Spacer(Modifier.width(8.dp))
+        val now = rememberNow(1000)
+        val w = walk?.takeIf { walking && now - it.end < 20 * 60_000L }
+        Text(
+            when {
+                w != null -> stringResource(R.string.walking_now) + "  ·  " + clock(now - w.start) + "  ·  " + distance(w.meters, imperial)
+                walking -> stringResource(R.string.walking_now)
+                else -> stringResource(R.string.panel_folded)
+            },
+            style = UType.Strong.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        val hint = stringResource(R.string.start_walk_hint)
+        Box(
+            Modifier.size(40.dp).medallion().clickable {
+                if (walking) ExploreService.stop(context) else {
+                    ExploreService.start(context)
+                    android.widget.Toast.makeText(context, hint, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            GameIcon(
+                if (walking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.DirectionsWalk,
+                stringResource(if (walking) R.string.stop_walk else R.string.start_walk), Modifier.size(20.dp),
+                tint = if (walking) Color(0xFF4A3420) else U.c.accent,
+            )
+        }
+    }
+}
+
 /** One pursuit on the map: its chip in the strip, and the line it opens. */
 private class Venture(
     val key: String, val icon: ImageVector, val color: Color, val soft: Color,
@@ -988,6 +1159,8 @@ private fun ventures(
     val now = rememberNow(1000)
     val s = data.settings
     val list = mutableListOf<Venture>()
+    var dropping by remember { mutableStateOf(false) }
+    s.expedition?.let { x -> if (dropping) app.fogwalk.ui.treasury.ExpeditionDropDialog(x) { dropping = false } }
     s.treasure?.let { t ->
         val toCentre = fix?.let { Grid.distance(it.lat, it.lon, t.cLat, t.cLon) }
         val warmth = treasureWarmth(t, fix)
@@ -1035,7 +1208,7 @@ private fun ventures(
                     " · " + pluralStringResource(R.plurals.days_left, left, left),
                 m ?: "…",
                 bearing = fix?.let { Grid.bearing(it.lat, it.lon, next.first, next.second) }, focus = go, onClick = go,
-                onClose = { context.container.explorer.dropExpedition() }, closeLabel = stringResource(R.string.expedition_drop),
+                onClose = { dropping = true }, closeLabel = stringResource(R.string.expedition_drop),
             )
         }
     }
@@ -1098,7 +1271,7 @@ private fun altars(data: GameData, imperial: Boolean, onFocus: (Double, Double) 
     val container = context.container
     val s = data.settings
     val azure = shrineColor(app.fogwalk.domain.ShrineKind.AZURE)
-    val side = distance(Altars.MAX_SIDE_M, imperial)
+    val side = distance(Altars.sideM(s.gear), imperial)
     val first = s.ring.firstOrNull()
     return Venture(
         "altars", Icons.Rounded.ChangeHistory, azure, azure.copy(alpha = 0.18f), stringResource(R.string.altars_title),
@@ -1128,7 +1301,7 @@ private fun altars(data: GameData, imperial: Boolean, onFocus: (Double, Double) 
             Modifier.padding(start = 50.dp, top = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val closable = Altars.canClose(s.ring)
+            val closable = Altars.canClose(s.ring, s.gear)
             if (s.ring.size >= Altars.MIN) Chip(stringResource(R.string.altar_close), if (closable) Color(0xFF2F6FC4) else U.c.surface2, if (closable) Color.White else U.c.ink) {
                 container.scope.launch {
                     val b = container.explorer.closeRing()

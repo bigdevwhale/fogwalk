@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.fogwalk.R
 import app.fogwalk.container
+import app.fogwalk.domain.Altars
+import app.fogwalk.ui.components.ConfirmDialog
 import app.fogwalk.domain.Companions
 import app.fogwalk.domain.Expeditions
 import app.fogwalk.domain.Looks
@@ -128,7 +130,7 @@ fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     // The finery room shows one kind of look at a time, so its two dozen don't make one long scroll.
     var kind by rememberSaveable { mutableStateOf(Looks.Kind.TRAIL) }
     var open by remember { mutableStateOf<String?>(null) }
-    val offers = offers(data, ware).filter { ware != Ware.FINERY || it.key.startsWith(kind.prefix + ":") }
+    val offers = offers(data, ware, go).filter { ware != Ware.FINERY || it.key.startsWith(kind.prefix + ":") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Banner(ware.banner, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -329,7 +331,7 @@ private fun OfferSheet(o: Offer, coins: Int, onClose: () -> Unit) {
 
 /** The shelf of [ware], as offers. */
 @Composable
-private fun offers(data: GameData, ware: Ware): List<Offer> {
+private fun offers(data: GameData, ware: Ware, go: Go): List<Offer> {
     val context = LocalContext.current
     val container = context.container
     val c = content()
@@ -381,6 +383,15 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
             Looks.Kind.entries.forEach { kind ->
                 Looks.of(kind).forEach { look ->
                     val has = Looks.owns(look, s.owned)
+                    // The New Year's Eve looks are given, not sold: until then they show how to get them.
+                    if (look.gift && !has) {
+                        out += Offer(
+                            look.key, lookName(look), stringResource(R.string.look_gift),
+                            lookText(look) + "\n\n" + stringResource(R.string.look_gift_text, app.fogwalk.ui.nightDistance(s.units == app.fogwalk.data.Units.IMPERIAL)),
+                            null, art = { m -> Box(m, contentAlignment = Alignment.Center) { LookPreview(look, data) } },
+                        )
+                        return@forEach
+                    }
                     val on = s.look(kind) == look.id
                     val select = { container.scope.launch { container.settings.update { it.copy(looks = it.looks + (kind.prefix to look.id)) } }; Unit }
                     out += Offer(
@@ -399,6 +410,8 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
             Workshop.recipes.forEach { r ->
                 val have = s.bag[r.id] ?: 0
                 val (shards, gold) = Workshop.cost(r, data.week)
+                val starsToday = Workshop.starsOn(data.today, data.ledger, java.time.ZoneId.systemDefault())
+                val starLimit = stringResource(R.string.star_limit)
                 val canMake = have < Workshop.MAX
                 val enoughShards = data.shards >= shards
                 out += Offer(
@@ -406,7 +419,16 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
                     craftText(r.id) + "\n\n" + stringResource(R.string.craft_cost, gold, shards, data.shards) +
                         (if (!canMake) "\n" + full else ""),
                     if (canMake) gold else null, art(craftArt(r.id)),
-                    act = if (have > 0) use to { container.scope.launch { useCrafted(context, r.id) }; Unit } else null,
+                    act = if (have > 0) use to {
+                        // The star is aimed on the map, in the land the walker stands in (#132).
+                        when {
+                            r.id != "star" -> container.scope.launch { useCrafted(context, r.id) }
+                            // One star a day (#132): said here, before the map is opened to aim it.
+                            starsToday >= Workshop.STARS_A_DAY -> Toast.makeText(context, starLimit, Toast.LENGTH_LONG).show()
+                            else -> go.aimStar()
+                        }
+                        Unit
+                    } else null,
                     buy = { container.scope.launch { report(context, container.explorer.craft(r.id)) } },
                     shards = shards, shardsEnough = enoughShards,
                 )
@@ -490,12 +512,13 @@ private fun offers(data: GameData, ware: Ware): List<Offer> {
             val imperial = s.units == app.fogwalk.data.Units.IMPERIAL
             Gear.pieces.forEach { p ->
                 val level = s.gear[p.id] ?: 0
-                val price = Gear.price(level)
+                val price = Gear.price(p.id, level)
                 val name = when (p.id) {
                     "cloak" -> R.string.gear_cloak
                     "senses" -> R.string.gear_senses
                     "satchel" -> R.string.gear_satchel
                     "hook" -> R.string.gear_hook
+                    "altars" -> R.string.gear_altars
                     else -> R.string.gear_boots
                 }
                 out += Offer(
@@ -549,6 +572,8 @@ private fun ActiveExpedition(data: GameData) {
     val container = LocalContext.current.container
     val names = listOf(R.string.expedition_0, R.string.expedition_1, R.string.expedition_2)
     val left = Expeditions.daysLeft(x, data.today)
+    var dropping by remember { mutableStateOf(false) }
+    if (dropping) ExpeditionDropDialog(x) { dropping = false }
     UCard(Modifier.padding(bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ArtImage(listOf(R.drawable.ui_road, R.drawable.ui_mountain, R.drawable.ui_globe)[x.tier], Modifier.size(52.dp))
@@ -561,28 +586,39 @@ private fun ActiveExpedition(data: GameData) {
                 )
                 Text(
                     stringResource(R.string.expedition_drop), style = UType.Button.copy(color = U.c.danger),
-                    modifier = Modifier.clip(U.RSm).clickable { container.explorer.dropExpedition() }.padding(vertical = 4.dp),
+                    modifier = Modifier.clip(U.RSm).clickable { dropping = true }.padding(vertical = 4.dp),
                 )
             }
         }
     }
 }
 
+/** Asks before an expedition bought with gold is given up (#118): a stray tap on the cross used to end it. */
+@Composable
+fun ExpeditionDropDialog(x: app.fogwalk.domain.Expedition, onDismiss: () -> Unit) {
+    val container = LocalContext.current.container
+    ConfirmDialog(
+        title = stringResource(R.string.expedition_drop_q),
+        text = stringResource(R.string.expedition_drop_text, x.reached, x.camps.size, Expeditions.tiers[x.tier].price),
+        confirm = stringResource(R.string.expedition_drop),
+        onConfirm = { container.explorer.dropExpedition() },
+        onDismiss = onDismiss,
+        danger = true,
+    )
+}
+
 /** Uses one [id] from the bag, and says how it went. */
 private suspend fun useCrafted(context: android.content.Context, id: String) {
     val explorer = context.container.explorer
     val b = when (id) {
-        "star" -> explorer.useStar()
         "compass" -> explorer.useCompass()
         else -> explorer.useKey()
     }
     val text = when {
-        b == Bought.NO_FIX && id == "star" -> R.string.star_no_fix
         b == Bought.NO_FIX -> R.string.need_fix
         b == Bought.NOTHING -> R.string.compass_nothing
         b == Bought.OK && id == "compass" -> R.string.compass_set
         b == Bought.OK && id == "key" -> R.string.key_turned
-        b == Bought.OK && id == "star" -> R.string.star_used
         else -> return
     }
     withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
@@ -640,6 +676,8 @@ private fun gearEffect(id: String, lvl: Int): String {
         "senses" -> stringResource(R.string.gear_senses_text, Gear.senseM(g).toInt())
         "satchel" -> stringResource(R.string.gear_satchel_text, (Gear.boostMs(g) / 60_000).toInt())
         "hook" -> stringResource(R.string.gear_hook_text, Hook.range(g).toInt(), Hook.throws(g))
+        "altars" -> stringResource(R.string.gear_altars_text, Altars.sideM(g).toInt()) + "\n" +
+            if (Altars.gathers(g)) stringResource(R.string.gear_altars_gather) else stringResource(R.string.gear_altars_gather_from, Altars.GATHER_FROM)
         else -> stringResource(R.string.gear_boots_text, Gear.openM(g).toInt(), Gear.shrineM(g).toInt())
     }
 }
@@ -654,6 +692,7 @@ private fun gearValue(id: String, lvl: Int, imperial: Boolean): String {
         "cloak" -> meters(Gear.revealM(g))
         "senses" -> meters(Gear.senseM(g))
         "satchel" -> stringResource(R.string.minutes_short, (Gear.boostMs(g) / 60_000).toInt())
+        "altars" -> meters(Altars.sideM(g)) + if (Altars.gathers(g) && !Altars.gathers(mapOf(id to lvl - 1))) ", " + stringResource(R.string.gear_altars_more) else ""
         "hook" -> meters(Hook.range(g)) + if (Hook.throws(g) > Hook.throws(mapOf(id to lvl - 1))) ", " + stringResource(R.string.gear_hook_more) else ""
         // Both of what the boots do (#48): the chest's reach and the shrine's.
         else -> meters(Gear.openM(g)) + " / " + meters(Gear.shrineM(g))
@@ -669,6 +708,7 @@ private suspend fun report(context: android.content.Context, b: Bought) {
         Bought.NOTHING -> R.string.rumor_nothing
         Bought.FAR -> R.string.hook_far
         Bought.NO_SHARDS -> R.string.no_shards
+        Bought.LIMIT -> R.string.star_limit
     }
     withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
 }

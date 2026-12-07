@@ -697,7 +697,7 @@
     <string name="craft_have">В суме: %1$d</string>
     <string name="craft_cost">Стоит %1$d золота и %2$d осколков. У вас %3$d осколков</string>
     <string name="craft_star">Падающая звезда</string>
-    <string name="craft_star_text">Падает туда, где вы стоите, и разгоняет туман на %1$d м вокруг. Открытые клетки идут в зачёт дня</string>
+    <string name="craft_star_text">Падает туда, куда вы укажете на земле, где стоите, и разгоняет туман на %1$d м вокруг. Открытые клетки идут в зачёт дня</string>
     <string name="craft_compass">Компас искателя</string>
     <string name="craft_compass_text">Показывает ближайший эпический или легендарный сундук в пределах %1$d км. Сундук будет виден сквозь туман до конца недели</string>
     <string name="craft_key">Золотой ключ</string>
@@ -753,4 +753,49 @@
         <item quantity="many">ещё %1$d дней</item>
         <item quantity="other">ещё %1$d дня</item>
     </plurals>
+    <string name="gear_altars">Печать хранителя алтарей</string>
+    <string name="gear_altars_text">Алтари ставятся до %1$d м друг от друга</string>
+    <string name="gear_altars_gather">Замкнутый круг открывает и сундуки недели внутри него</string>
+    <string name="gear_altars_gather_from">С %1$d-го уровня замкнутый круг открывает и сундуки внутри него</string>
+    <string name="gear_altars_more">круг открывает сундуки внутри</string>
+    <string name="expedition_drop_q">Свернуть экспедицию?</string>
+    <string name="expedition_drop_text">Пройдено лагерей: %1$d из %2$d. Если свернуть, экспедиция закончится, а %3$d золота за неё не вернутся.</string>
+    <string name="star_aim_hint">Коснитесь карты там, куда упадёт звезда: в любом месте земли «%1$s», где вы стоите. Она разгонит туман на %2$d м вокруг</string>
+    <string name="star_aim_out">Звезда падает только на ту землю, где вы стоите: «%1$s», она обведена золотом</string>
+    <string name="star_drop">Сбросить звезду</string>
+    <string name="monument_move">Перенести сюда</string>
+    <string name="monument_move_far">Чтобы перенести памятник, придите на эту землю: он встанет там, где вы стоите.</string>
+    <string name="monument_move_q">Перенести памятник сюда?</string>
+    <string name="monument_move_text">Он встанет там, где вы стоите сейчас, вместе с надписью. Перенос стоит %1$d золота, у вас %2$d. Каждый следующий перенос вдвое дороже: следующий обойдётся в %3$d.</string>
+    <string name="panel_fold">Свернуть панель</string>
+    <string name="panel_unfold">Развернуть панель</string>
+    <string name="panel_folded">Цели и прогулка</string>
+    <string name="star_limit">Звезда сегодня уже падала. Следующая сможет упасть завтра</string>
+    <string name="look_gift">Новогодний подарок</string>
+    <string name="look_gift_text">Не продаётся: это подарок Новогодней ночи за прогулку в %1$s 31 декабря.</string>
+    <string name="trail_garland">Гирлянда</string>
+    <string name="trail_garland_text">Провод с цветными лампочками, которые мигают по очереди</string>
+    <string name="burst_fireworks">Фейерверк</string>
+    <string name="burst_fireworks_text">Ракеты взлетают и рассыпаются кольцами искр</string>
+    <string name="holiday_eyebrow">Новый год · до 31 декабря</string>
+    <string name="holiday_title">Зимние огни</string>
+    <string name="holiday_text">Каждый день декабря, когда горит серия, зажигает огонёк на ёлке, и каждый огонёк — подарок: %1$d золота и %2$d опыта, а каждый %3$d-й ещё и %4$d осколков.</string>
+    <string name="holiday_lit">Зажжено огней: %1$d из %2$d</string>
+    <plurals name="holiday_take">
+        <item quantity="one">Забрать %1$d подарок</item>
+        <item quantity="few">Забрать %1$d подарка</item>
+        <item quantity="many">Забрать %1$d подарков</item>
+        <item quantity="other">Забрать %1$d подарка</item>
+    </plurals>
+    <string name="holiday_night">Новогодняя ночь, 31 декабря</string>
+    <string name="holiday_night_text">Задание: пройти %1$s за день 31 декабря.\nНаграда: легендарная реликвия, %2$d золота, %3$d опыта, а ещё гирлянда для следа на карте и фейерверк для открытия сундуков. В лавке их не купить.\nВесь этот день туман вокруг вас рассеивается в полтора раза шире.</string>
+    <plurals name="holiday_night_in">
+        <item quantity="one">До новогодней ночи %1$d день.</item>
+        <item quantity="few">До новогодней ночи %1$d дня.</item>
+        <item quantity="many">До новогодней ночи %1$d дней.</item>
+        <item quantity="other">До новогодней ночи %1$d дня.</item>
+    </plurals>
+    <string name="holiday_night_take">Открыть подарок ночи</string>
+    <string name="holiday_night_taken">Подарок Новогодней ночи ваш. С Новым годом!</string>
+    <string name="holiday_night_missed">31 декабря не набралось %1$s, поэтому подарок ночи не получен. Подарки за зажжённые огни всё ещё можно забрать.</string>
 </resources>

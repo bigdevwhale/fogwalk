@@ -44,8 +44,16 @@ object Workshop {
     /** No more than this of each in the bag. */
     const val MAX = 5
 
-    /** The falling star clears the mist this far around the walker. */
+    /** The falling star clears the mist this far around where it falls. */
     const val STAR_M = 120.0
+
+    /** Stars that may fall in a day (#132): chosen where to fall, they must not clear a whole land in an evening. */
+    const val STARS_A_DAY = 1
+
+    /** Stars that fell on epoch day [day], by the ledger's notes of their use. */
+    fun starsOn(day: Long, ledger: List<Entry>, zone: java.time.ZoneId): Int = ledger.count {
+        it.ref.startsWith("use:star:") && java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate().toEpochDay() == day
+    }
 
     /** The compass looks this far for a chest. */
     const val COMPASS_M = 3000.0

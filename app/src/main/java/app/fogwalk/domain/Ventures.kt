@@ -267,13 +267,19 @@ object Gear {
 
     /**
      * Cloak: wider reveal (m); senses: chests felt farther (m); satchel: longer torch and stone (min); boots: chests
-     * and the shrine reached from farther (m); hook: a longer throw (m), and more throws a day (#46).
+     * and the shrine reached from farther (m); hook: a longer throw (m), and more throws a day (#46); altars: a longer
+     * side between two altars (m), and from [Altars.GATHER_FROM] a closed ring opens the chests inside it (#100).
      */
-    val pieces = listOf(Piece("cloak", 4.0), Piece("senses", 100.0), Piece("satchel", 20.0), Piece("boots", 4.0), Piece("hook", 30.0))
+    val pieces = listOf(
+        Piece("cloak", 4.0), Piece("senses", 100.0), Piece("satchel", 20.0), Piece("boots", 4.0), Piece("hook", 30.0), Piece("altars", 100.0),
+    )
     val prices = intArrayOf(300, 600, 1200, 2500, 5000)
     const val MAX = 5
 
-    fun price(level: Int): Int? = prices.getOrNull(level)
+    /** The altars' seal is dearer (#100): a ring that opens chests is worth more than a step of the boots. */
+    val altarPrices = intArrayOf(1000, 2500, 5000, 10_000, 20_000)
+
+    fun price(id: String, level: Int): Int? = (if (id == "altars") altarPrices else prices).getOrNull(level)
 
     fun revealM(gear: Map<String, Int>) = app.fogwalk.explore.Explorer.REVEAL_M + bonus(gear, "cloak")
     fun senseM(gear: Map<String, Int>) = Caches.SENSE_M + bonus(gear, "senses")

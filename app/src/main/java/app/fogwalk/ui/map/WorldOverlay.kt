@@ -102,6 +102,14 @@ class Scene(
     val stone: String = "stone",
     /** The expedition under way, its camps on the map. */
     val expedition: app.fogwalk.domain.Expedition? = null,
+    /** True while a falling star is being aimed (#132): a tap on the map places [aim] instead of picking. */
+    val aiming: Boolean = false,
+    /** Where the star would fall, and whether that is inside the walker's land. */
+    val aim: Pair<Double, Double>? = null,
+    val aimOk: Boolean = false,
+    val aimM: Double = 0.0,
+    /** The colour of a spot the star may not fall on. */
+    val warn: Int = 0xFFC0533A.toInt(),
 )
 
 /**
@@ -115,6 +123,8 @@ class WorldOverlay(
     private val density: Float,
     private val onPick: (Pick?) -> Unit,
     private val onLongPress: ((Double, Double) -> Unit)?,
+    /** A tap while a falling star is aimed: where it should fall. */
+    private val onAim: (Double, Double) -> Unit = { _, _ -> },
     /** The painted figures by name (a companion or a monument tier), null when there is none. */
     private val sprite: (String) -> Bitmap? = { null },
 ) : Overlay() {
@@ -201,6 +211,7 @@ class WorldOverlay(
         drawRace(c, s, t)
         drawRing(c, s, t)
         drawReach(c, s)
+        drawAim(c, s, t)
         drawCaches(c, s, mx0, mx1, my0, my1, t)
         drawShrines(c, s, t)
         drawWalker(c, s)
@@ -591,6 +602,30 @@ class WorldOverlay(
         stroke.pathEffect = null
     }
 
+    /** Where the falling star would land: a gilt circle of the ground it clears, warning red outside the walker's land. */
+    private fun drawAim(c: Canvas, s: Scene, t: Long) {
+        val (lat, lon) = s.aim ?: return
+        val x = sx(lon)
+        val y = sy(lat)
+        val d = density
+        val color = if (s.aimOk) s.gold else s.warn
+        val r = (s.aimM.toFloat() * metersPx(lat)).coerceAtLeast(10 * d)
+        fill.shader = null
+        fill.color = withAlpha(color, 72)
+        c.drawCircle(x, y, r, fill)
+        stroke.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10 * d, 6 * d), (t / 40 % 16).toFloat() * d)
+        stroke.strokeWidth = 3.2f * d
+        stroke.color = color
+        stroke.alpha = 235
+        c.drawCircle(x, y, r, stroke)
+        stroke.pathEffect = null
+        // The cross-hairs at its heart.
+        stroke.strokeWidth = 2f * d
+        val k = 9 * d
+        c.drawLine(x - k, y, x + k, y, stroke)
+        c.drawLine(x, y - k, x, y + k, stroke)
+    }
+
     /** The walk so far, in the trail the walker wears (#109). */
     private fun drawTrail(c: Canvas, s: Scene, t: Long) {
         if (s.trail.size < 2) return
@@ -950,6 +985,12 @@ class WorldOverlay(
         // once more threw taps off the chests and shrines on a turned map (#89).
         val ex = e.x
         val ey = e.y
+        // Aiming a star, a tap anywhere chooses where it falls (#132).
+        if (scene?.aiming == true) {
+            val g = mapView.projection.fromPixels(e.x.toInt(), e.y.toInt())
+            onAim(g.latitude, g.longitude)
+            return true
+        }
         val hit = hits.minByOrNull { (_, p) -> (p[0] - ex) * (p[0] - ex) + (p[1] - ey) * (p[1] - ey) }
             ?.takeIf { (_, p) -> (p[0] - ex) * (p[0] - ex) + (p[1] - ey) * (p[1] - ey) <= r * r }
         if (hit != null) {
