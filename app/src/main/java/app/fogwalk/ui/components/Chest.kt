@@ -118,10 +118,11 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "co
                 }
                 AnimatedVisibility(open, enter = fadeIn(tween(400)) + scaleIn(tween(400), initialScale = 0.8f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            Reward(stringResource(R.string.plus_sparks, find.coins), U.c.gold, U.c.goldSoft, spark = true)
-                            Spacer(Modifier.width(8.dp))
-                            Reward(stringResource(R.string.plus_xp, find.xp), U.c.accent, U.c.accentSoft)
+                        // A gift that is only a relic (a road's, a feast's) shows no "+0" chips.
+                        if (find.coins != 0 || find.xp != 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            if (find.coins != 0) Reward(stringResource(R.string.plus_sparks, find.coins), U.c.gold, U.c.goldSoft, spark = true)
+                            if (find.coins != 0 && find.xp != 0) Spacer(Modifier.width(8.dp))
+                            if (find.xp != 0) Reward(stringResource(R.string.plus_xp, find.xp), U.c.accent, U.c.accentSoft)
                         }
                         if (relic != null) {
                             val (rc, rs) = rarityColor(relic.rarity)

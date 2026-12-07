@@ -1307,14 +1307,15 @@ class Explorer(
         val h = app.fogwalk.domain.Holiday
         if (!h.nightReady(dao.days(), dao.ledger(), today())) return@withContext false
         val now = System.currentTimeMillis()
-        if (dao.grant(Entry(h.NIGHT_REF, now, h.NIGHT_COINS, h.NIGHT_XP)) == -1L) return@withContext false
+        // The ledger row only marks the night as taken: the gold and XP ride on the relic's find, so its chest shows them.
+        if (dao.grant(Entry(h.NIGHT_REF, now, 0, 0)) == -1L) return@withContext false
         settings.update {
             it.copy(
                 owned = it.owned + h.GARLAND + h.FIREWORKS,
                 looks = it.looks + ("trail" to h.GARLAND.substringAfter(':')) + ("burst" to h.FIREWORKS.substringAfter(':')),
             )
         }
-        giveRelic("ny:relic", Rarity.LEGENDARY, now, 2027L, 0, 0)
+        giveRelic("ny:relic", Rarity.LEGENDARY, now, 2027L, h.NIGHT_COINS, h.NIGHT_XP)
         true
     }
 

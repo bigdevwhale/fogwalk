@@ -8,6 +8,15 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.14.1] - 2026-12-07
+### Fixed
+- **The New Year's Eve chest shows its gold and XP:** it said +0 though 2027 gold and 1500 XP were given.
+- **A gift that is only a relic** no longer shows "+0 gold" and "+0 XP".
+<!-- tg
+Сундук новогодней ночи теперь показывает свои 2027 золота и 1500 опыта, а не «+0»: начислялись они и раньше.
+Подарки, в которых только реликвия, больше не показывают «+0 золота» и «+0 опыта».
+-->
+
 ## [1.14.0] - 2026-12-07
 ### Added
 - **Winter lights:** each December streak day lights a gift of gold and XP, every fifth with shards.
