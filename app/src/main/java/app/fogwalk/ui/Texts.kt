@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FlutterDash
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.MeetingRoom
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -205,6 +211,18 @@ fun relicIcon(id: String): ImageVector = when (id) {
     "griffin_claw" -> Icons.Rounded.NearMe
     "unicorn_hair" -> Icons.Rounded.AutoAwesome
     "kraken_ink" -> Icons.Rounded.Grain
+    "tram_ticket" -> Icons.Rounded.ConfirmationNumber
+    "sealed_letter" -> Icons.Rounded.Mail
+    "door_knocker" -> Icons.Rounded.MeetingRoom
+    "weathervane" -> Icons.Rounded.Air
+    "cobblestone" -> Icons.Rounded.Landscape
+    "gargoyle" -> Icons.Rounded.Pets
+    "mist_vial" -> Icons.Rounded.Science
+    "fog_horn" -> Icons.Rounded.Campaign
+    "mist_moth" -> Icons.Rounded.FlutterDash
+    "mist_veil" -> Icons.Rounded.Cloud
+    "footprint_stone" -> Icons.AutoMirrored.Rounded.DirectionsWalk
+    "mist_heart" -> Icons.Rounded.Favorite
     "comet_tail" -> Icons.Rounded.FlashOn
     "star_seed" -> Icons.Rounded.Flare
     "sun_coin" -> Icons.Rounded.LightMode
@@ -242,7 +260,9 @@ fun setIcon(set: String): ImageVector = when (set) {
     "maps" -> Icons.Rounded.Map
     "curios" -> Icons.Rounded.Museum
     "stones" -> Icons.Rounded.Diamond
+    "town" -> Icons.Rounded.Castle
     "myths" -> Icons.Rounded.Whatshot
+    "mist" -> Icons.Rounded.Cloud
     "winter" -> Icons.Rounded.AcUnit
     "spring" -> Icons.Rounded.LocalFlorist
     "summer" -> Icons.Rounded.WbSunny

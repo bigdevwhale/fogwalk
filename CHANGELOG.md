@@ -8,6 +8,15 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.15.0] - 2026-12-08
+### Added
+- **Two new relic sets, found all year:** Old Town Finds (rare: a tram ticket, a lion door knocker, a rooftop gargoyle and more) and Gifts of the Mist (epic: bottled mist, a silver moth, the Heart of the Mist and more). 72 relics in all.
+- **New deeds** for 66 and 72 relics and for 11 and 12 full sets.
+<!-- tg
+Два новых набора реликвий, которые попадаются круглый год: «Находки старого города» и «Дары тумана». Всего теперь 72 реликвии.
+Новые деяния за 66 и 72 реликвии и за 11 и 12 собранных наборов.
+-->
+
 ## [1.14.1] - 2026-12-07
 ### Fixed
 - **The New Year's Eve chest shows its gold and XP:** it said +0 though 2027 gold and 1500 XP were given.

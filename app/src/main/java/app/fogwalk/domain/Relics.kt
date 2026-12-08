@@ -6,12 +6,12 @@ import java.time.LocalDate
 data class Relic(val id: String, val set: String, val rarity: Rarity)
 
 /**
- * Six sets of six that chests give all year, and four seasonal sets that turn up only in their own
+ * Eight sets of six that chests give all year, and four seasonal sets that turn up only in their own
  * season. A full set earns a reward and a title; copies found again raise a relic's stars, and a set
  * whose every relic reaches a star earns more.
  */
 object Relics {
-    val core = listOf("wayfarer", "maps", "curios", "stones", "myths", "stars")
+    val core = listOf("wayfarer", "maps", "curios", "stones", "town", "myths", "mist", "stars")
     val seasonal = listOf("winter", "spring", "summer", "autumn")
     val sets = core + seasonal
 
@@ -20,7 +20,9 @@ object Relics {
         "maps" to Rarity.COMMON,
         "curios" to Rarity.RARE,
         "stones" to Rarity.RARE,
+        "town" to Rarity.RARE,
         "myths" to Rarity.EPIC,
+        "mist" to Rarity.EPIC,
         "stars" to Rarity.LEGENDARY,
     )
 
@@ -29,7 +31,9 @@ object Relics {
         "maps" to listOf("torn_map", "sea_chart", "star_chart", "city_plan", "treasure_map", "nowhere_map"),
         "curios" to listOf("watch", "spyglass", "music_box", "hourglass", "quill", "snow_globe"),
         "stones" to listOf("moonstone", "amber", "pearl", "fossil", "geode", "meteorite"),
+        "town" to listOf("tram_ticket", "sealed_letter", "door_knocker", "weathervane", "cobblestone", "gargoyle"),
         "myths" to listOf("dragon_scale", "phoenix_feather", "mermaid_comb", "griffin_claw", "unicorn_hair", "kraken_ink"),
+        "mist" to listOf("mist_vial", "fog_horn", "mist_moth", "mist_veil", "footprint_stone", "mist_heart"),
         "stars" to listOf("comet_tail", "star_seed", "sun_coin", "moon_key", "aurora_ribbon", "void_pearl"),
         "winter" to listOf("frost_bell", "icicle_wand", "yule_candle", "sleigh_bell", "frost_rose", "winter_crown"),
         "spring" to listOf("first_bud", "nest_egg", "rain_flute", "thaw_stone", "cuckoo_clock", "dryad_seed"),

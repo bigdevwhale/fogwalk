@@ -130,7 +130,7 @@ class FogwalkTest {
     fun questsAreFixedForTheDay() {
         assertEquals(Quests.daily(20_000, 5), Quests.daily(20_000, 5))
         assertEquals(3, Quests.daily(20_000, 5).size)
-        assertEquals(60, Relics.all.size)
+        assertEquals(72, Relics.all.size)
     }
 
     @Test
@@ -378,7 +378,7 @@ class FogwalkTest {
         assertEquals(java.time.LocalDate.of(2027, 6, 1).toEpochDay(), Seasons.startOf("summer", day))
         val pool = Rarity.entries.flatMap { Relics.pool(it, "autumn") }
         assertTrue(pool.none { Relics.isSeasonal(it.set) && it.set != "autumn" })
-        assertEquals(36 + 6, pool.size)
+        assertEquals(48 + 6, pool.size)
         // Each seasonal set mixes qualities up to a legendary.
         Relics.seasonal.forEach { s -> assertEquals(Rarity.LEGENDARY, Relics.inSet(s).maxOf { it.rarity }) }
         // A chest opened in winter never gives an autumn relic.

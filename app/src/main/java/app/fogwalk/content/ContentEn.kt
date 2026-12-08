@@ -51,6 +51,18 @@ object ContentEn : Content {
         "griffin_claw" to ("Griffin Claw" to "Points north, as all good griffins do."),
         "unicorn_hair" to ("Unicorn Hair" to "A single silver strand that hums in the wind."),
         "kraken_ink" to ("Kraken Ink" to "Write a street's name in it and you'll never forget the way."),
+        "tram_ticket" to ("Old Tram Ticket" to "Punched for a line that was taken up long ago. The tram still stops for it."),
+        "sealed_letter" to ("Sealed Letter" to "Addressed to a street that no map remembers."),
+        "door_knocker" to ("Lion Door Knocker" to "Knock twice and a door you passed every day opens a little wider."),
+        "weathervane" to ("Rooster Weathervane" to "Turns toward wherever the mist is thinnest."),
+        "cobblestone" to ("First Cobblestone" to "Laid when the town was young. It remembers every footstep."),
+        "gargoyle" to ("Rooftop Gargoyle" to "Watched the square for three hundred years and finally came down to see it."),
+        "mist_vial" to ("Bottled Mist" to "A breath of the fog, corked. It swirls when you are close to something new."),
+        "fog_horn" to ("Fog Horn" to "One long note, and the mist steps back to listen."),
+        "mist_moth" to ("Silver Moth" to "Flies only in the fog, and always toward a light you have not seen yet."),
+        "mist_veil" to ("Veil of Mist" to "Light as breath. Wear it and the fog takes you for one of its own."),
+        "footprint_stone" to ("Stone of the First Step" to "Bears a footprint the size of yours. No one remembers whose."),
+        "mist_heart" to ("Heart of the Mist" to "The fog was waiting for someone to find this. It beats when you walk."),
         "comet_tail" to ("Comet Tail" to "A wisp of light caught on the way past Earth."),
         "star_seed" to ("Star Seed" to "Plant it in the dark and something will grow."),
         "sun_coin" to ("Sun Coin" to "Minted at noon on the longest day of the year."),
@@ -96,6 +108,9 @@ object ContentEn : Content {
         "curios" -> "Wizard's Curios"
         "stones" -> "Gems of the Deep"
         "myths" -> "Beasts of Legend"
+        "town" -> "Old Town Finds"
+        "mist" -> "Gifts of the Mist"
+        "stars" -> "Gifts of the Heavens"
         else -> "Gifts of the Heavens"
     }
 
@@ -109,6 +124,9 @@ object ContentEn : Content {
         "curios" -> "Apprentice of Wonders"
         "stones" -> "Delver of the Deep"
         "myths" -> "Dragonfriend"
+        "town" -> "Keeper of the Old Town"
+        "mist" -> "Mistwalker"
+        "stars" -> "Child of the Stars"
         else -> "Child of the Stars"
     }
 
@@ -154,8 +172,8 @@ object ContentEn : Content {
         "rare" to listOf("Glimmer of Blue", "Collector of Rarities", "Rare Breed", "Hundred Wonders"),
         "epic" to listOf("Touched by Magic", "Spellbound", "Arcane Hoard"),
         "legend" to listOf("Legendary Luck", "Fortune's Favourite", "Chosen by Fate"),
-        "relic" to listOf("Curiosity Shelf", "Cabinet of Wonders", "Museum Wing", "Hall of Relics", "Royal Collection", "Keeper of Treasures", "Six Sets' Worth", "A Season's Worth", "Half the Year Kept", "Three Seasons Kept", "Every Last Relic"),
-        "set" to listOf("Complete Set", "Pair of Sets", "Three Sets Whole", "Four Sets Whole", "Five Sets Whole", "Six Sets Whole", "Seven Sets Whole", "Eight Sets Whole", "Nine Sets Whole", "All Ten Sets"),
+        "relic" to listOf("Curiosity Shelf", "Cabinet of Wonders", "Museum Wing", "Hall of Relics", "Royal Collection", "Keeper of Treasures", "Six Sets' Worth", "A Season's Worth", "Half the Year Kept", "Three Seasons Kept", "Ten Sets' Worth", "Eleven Sets' Worth", "Every Last Relic"),
+        "set" to listOf("Complete Set", "Pair of Sets", "Three Sets Whole", "Four Sets Whole", "Five Sets Whole", "Six Sets Whole", "Seven Sets Whole", "Eight Sets Whole", "Nine Sets Whole", "Ten Sets Whole", "Eleven Sets Whole", "All Twelve Sets"),
         "season" to listOf("A Season Gathered", "Two Seasons", "Three Seasons", "The Turning Year"),
         "stars" to listOf("First Glimmer", "Starlit Shelf", "Constellation", "Night Sky", "Hundred Stars", "Milky Way", "Two Hundred Stars", "Firmament"),
         "radiant" to listOf("Radiant Relic", "Three Radiant", "Ten Radiant", "Treasury of Light", "Every Relic Radiant"),
