@@ -229,6 +229,9 @@
     <string name="set_stars_max">Every relic at ★5</string>
     <string name="season_now">In chests this season · until %1$s</string>
     <string name="season_later">Turns up in chests from %1$s</string>
+    <string name="month_now">In chests this month · until %1$s</string>
+    <string name="monthly_sets">Sets of the months</string>
+    <string name="monthly_intro">Each month has its own set, found only in that month, and in its month it turns up more often. Whatever stays hidden waits for the next year.</string>
     <string name="seasonal_sets">Seasonal sets</string>
     <string name="seasonal_intro">These relics turn up only in their own season. Whatever stays hidden waits for the next year.</string>
     <string name="set_star_up">The set rises to ★%1$d</string>
@@ -470,7 +473,7 @@
     </plurals>
     <string name="companions_title">Companions</string>
     <string name="shop_to_companions">Companions</string>
-    <string name="shop_companions_note">Who walks the map in your place. Bought for good, switch any time</string>
+    <string name="shop_companions_note">They walk the map in your place and make friends on the way. Bought for good</string>
     <string name="pal_token">Gilt token</string>
     <string name="pal_hedgehog">Hedgehog</string>
     <string name="pal_cat">Cat</string>
@@ -607,7 +610,8 @@
     <string name="satchel_ward_full">no room for a ward, %1$d gold instead</string>
     <!-- Finery (#109) -->
     <string name="shop_to_finery">Finery</string>
-    <string name="shop_finery_note">Trails, the stone of monuments, frames and chest bursts. Looks only, bought for good</string>
+    <string name="shop_finery_note">Mists, trails, monument stone, frames and chest bursts. Looks only, for good</string>
+    <string name="looks_tab_mist">Mist</string>
     <string name="looks_tab_trail">Trail</string>
     <string name="looks_tab_stone">Stone</string>
     <string name="looks_tab_frame">Frame</string>
@@ -683,7 +687,7 @@
     <string name="craft_compass">Seeker\'s compass</string>
     <string name="craft_compass_text">Points to the nearest epic or legendary chest within %1$d km. The chest shows through the mist until the week ends</string>
     <string name="craft_key">Golden key</string>
-    <string name="craft_key_text">Turn it, and the next chest you open gives twice the gold and experience</string>
+    <string name="craft_key_text">Turn it, and the next chest you open gives twice the gold and experience. One key at a time</string>
     <string name="star_no_fix">The star needs your exact place: wait for a good GPS signal</string>
     <string name="star_fell">A star fell: the mist parted, %1$d cells cleared</string>
     <string name="compass_nothing">No chest nearby worth pointing to. The compass stays in your bag</string>
@@ -691,6 +695,8 @@
     <string name="compass_line">%1$s · %2$s</string>
     <string name="star_used">The star fell where you stand: the mist around has parted</string>
     <string name="key_turned">The key is turned: the next chest gives double</string>
+    <string name="chest_gift">Also in the chest: %1$s. It is in your bag in the workshop</string>
+    <string name="key_already">A key is already turned. Open a chest with it first, then turn the next one</string>
 
     <!-- Events of the week -->
     <string name="event_of_week">Event of the week</string>

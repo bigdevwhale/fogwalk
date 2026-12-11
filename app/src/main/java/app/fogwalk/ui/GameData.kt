@@ -174,6 +174,7 @@ class GameData(
         stars = copies.values.sumOf { Relics.stars(it) },
         radiant = copies.values.count { Relics.stars(it) == Relics.MAX_STARS },
         seasonSets = Relics.completeSets(relics).count { Relics.isSeasonal(it) },
+        monthSets = Relics.completeSets(relics).count { Relics.isMonthly(it) },
         arms = arms.size,
         expeditions = finds.count { it.key.startsWith("x:") },
         crafted = ledger.count { it.ref.startsWith("craft:") },

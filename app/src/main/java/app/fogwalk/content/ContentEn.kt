@@ -93,6 +93,78 @@ object ContentEn : Content {
         "lantern_gourd" to ("Lantern Gourd" to "A grin carved by no one, lit by nothing."),
         "crane_feather" to ("Crane Feather" to "Dropped by the last flock heading south."),
         "hearth_ember" to ("Hearth Ember" to "A coal from the first fire of autumn. It keeps every walker warm."),
+        "mittens" to ("Patterned Mittens" to "Knitted by a grandmother you never met. They warm the hands and the road."),
+        "tea_glass" to ("Tea in a Silver Holder" to "Never cools, however long the walk. It smells of a long-distance train."),
+        "wolf_fang" to ("Wolf Fang" to "Given by the pack leader to one who did not fear the January night."),
+        "wooden_sled" to ("Wooden Sled" to "It pulls itself uphill. Downhill too, of course."),
+        "silver_wolf" to ("Silver Wolf" to "Howls at the moon whenever an unwalked street is near."),
+        "wolf_moon" to ("The Wolf Moon" to "The first full moon of the year. By its light the mist is seen right through."),
+        "valenki" to ("Felt Valenki" to "Neither snowdrift nor slush nor a long road troubles the feet in these."),
+        "bagel_string" to ("String of Bagels" to "From the fair. There is always one more bagel than you have eaten."),
+        "straw_doll" to ("Straw Doll" to "Burnt to see winter off. This one was spared, and waits for spring with you."),
+        "carousel_horse" to ("Carousel Horse" to "Stepped off the fairground carousel and now gallops round your block."),
+        "blizzard_jar" to ("Blizzard in a Jar" to "A February storm under the lid. Open it only if you are bored."),
+        "sun_wheel" to ("Sun Wheel" to "Rolled downhill to call the sun back. The sun always comes."),
+        "paper_boat" to ("Paper Boat" to "Sails the first stream of spring toward places you have never been."),
+        "mimosa" to ("Sprig of Mimosa" to "A fluffy sun in your pocket. It smells of March even in November."),
+        "starling_house" to ("Starling House" to "Nailed together for the day the starlings return. The tenants are on their way."),
+        "thaw_drop" to ("Drop of the Thaw" to "The first drip from the roof, caught in flight. It rings like spring."),
+        "lark_whistle" to ("Lark Whistle" to "Whistle on it and the larks bring spring on their wings."),
+        "equinox_scales" to ("Equinox Scales" to "Day on one pan, night on the other, and the two in perfect balance."),
+        "rubber_boots" to ("Rubber Boots" to "Made for puddles. The deeper the puddle, the merrier the step."),
+        "umbrella" to ("Red Umbrella" to "Opens by itself a moment before the rain."),
+        "painted_egg" to ("Painted Egg" to "Its pattern changes every year, and is always about a road."),
+        "tin_rocket" to ("Tin Rocket" to "Clockwork, with portholes. It remembers when people first flew to the stars."),
+        "jester_mask" to ("Jester's Mask" to "On the first of April everyone believes it. Even the mist."),
+        "rainbow_prism" to ("Rainbow Prism" to "Catches the April light and splits it into seven roads."),
+        "may_beetle" to ("May Beetle" to "Hums like a tiny tractor. It comes back every May."),
+        "dandelion" to ("Dandelion Clock" to "Blow, and the seeds fly off down streets you have yet to see."),
+        "lily_of_valley" to ("Lily of the Valley" to "It rings very softly. Only those on foot can hear it."),
+        "nightingale_feather" to ("Nightingale Feather" to "Dropped on a May night when the nightingale sang until dawn."),
+        "blossom_fan" to ("Cherry Blossom Fan" to "Wave it and petals drift down the street."),
+        "lucky_lilac" to ("Lucky Lilac" to "A flower with five petals. Find one, and a wish comes true."),
+        "strawberry_basket" to ("Basket of Wild Strawberries" to "Picked at the edge of a wood no map shows."),
+        "bridge_rivet" to ("Drawbridge Rivet" to "Saw every white night. Without it, the bridge never closed again."),
+        "scarlet_sail" to ("Ship with Scarlet Sails" to "Sails in for those who know how to wait."),
+        "sundial" to ("Sundial" to "In June they do not stop even at night."),
+        "glass_swan" to ("Glass Swan" to "Blown by a master on a white night. It glows while the sun will not set."),
+        "dawn_locket" to ("Locket of Two Dawns" to "Dusk and daybreak met inside it, and stayed."),
+        "kite" to ("Paper Kite" to "Rises above the mist and shows the way."),
+        "linden_blossom" to ("Linden Blossom" to "Smells of a July evening and honey. It soothes tired feet."),
+        "storm_glass" to ("Storm Glass" to "Its crystals know of a storm a day before it comes."),
+        "dragonfly_brooch" to ("Dragonfly Brooch" to "Its enamel wings tremble near water."),
+        "thunder_stone" to ("Thunderstone" to "They say these fall from the sky with the lightning. This one still sparks."),
+        "ball_lightning" to ("Ball Lightning" to "Tame, though not entirely. It lights the way in the darkest storm."),
+        "sunflower" to ("Sunflower" to "Turns to follow the sun, and on a grey day it follows you."),
+        "fishing_float" to ("Fishing Float" to "Bobs under whenever something interesting is biting nearby."),
+        "water_lily" to ("Water Lily" to "Opens only on still water, and for quiet people."),
+        "perseid_shard" to ("Perseid Shard" to "August's shower of stars dropped it right on the pavement."),
+        "youth_apple" to ("Apple of Youth" to "Take a bite and your legs are twenty again. For a while."),
+        "wish_star" to ("Wishing Star" to "Caught in a net on an August night. Its wish is still unmade."),
+        "rowan_beads" to ("Rowan-Berry Beads" to "Strung on the first day of September. They keep bad roads away."),
+        "chestnut" to ("Horse Chestnut" to "Glossy as a new shoe. You want to keep it in your pocket."),
+        "gossamer" to ("Gossamer Thread" to "Drifts on the wind and catches only on the happy."),
+        "school_globe" to ("School Globe" to "It has every country, and one that is found nowhere else."),
+        "golden_spider" to ("Golden Spider" to "Weaves its web from the last warm rays."),
+        "summer_spindle" to ("Spindle of the Late Summer" to "Summer is wound on it. Draw out a thread and a warm day returns."),
+        "porcini" to ("Porcini" to "Found where no one was looking. Like all the best things."),
+        "thermos" to ("Old Thermos" to "Hot tea for any walk, even the longest."),
+        "owl_feather" to ("Owl Feather" to "It falls without a sound. Your steps grow quieter with it."),
+        "hunting_horn" to ("Hunting Horn" to "Sounds in the October wood, and echoes answer from unexplored streets."),
+        "will_o_wisp" to ("Will-o'-the-Wisp" to "Caught in a lantern. It pulls toward where the mist is thickest."),
+        "leshy_crown" to ("The Leshy's Crown" to "The master of the wood gave it to one who never once got lost."),
+        "woolly_scarf" to ("Striped Scarf" to "Exactly one walk long. A little longer every time."),
+        "bird_feeder" to ("Bird Feeder" to "Hung out on Titmouse Day. You have had feathered friends ever since."),
+        "ice_skate" to ("Old Ice Skate" to "Remembers the first ice on the pond, and who fell first."),
+        "titmouse" to ("Little Titmouse" to "Painted wood. It whistles when the snow begins."),
+        "frozen_leaf" to ("Leaf in Ice" to "The last leaf of autumn, caught by the first frost."),
+        "first_snowflake" to ("The First Snowflake" to "Fell before all the others and never melted."),
+        "tangerine" to ("Tangerine" to "Smells of the holidays before it is even peeled."),
+        "glass_bauble" to ("Glass Bauble" to "It reflects a tree that is not there yet."),
+        "nutcracker" to ("Nutcracker" to "Stands guard until New Year. And a little after."),
+        "gingerbread_house" to ("Gingerbread House" to "Its windows are lit though no one lives inside. Or does someone?"),
+        "midnight_clock" to ("Midnight Clock" to "Its hands stopped a minute to midnight. They wait for you to make a wish."),
+        "tree_star" to ("Tree-Top Star" to "Shines over every tree at once. And over your town as well."),
     )
 
     override fun relicName(id: String) = relics[id]?.first ?: id
@@ -111,6 +183,18 @@ object ContentEn : Content {
         "town" -> "Old Town Finds"
         "mist" -> "Gifts of the Mist"
         "stars" -> "Gifts of the Heavens"
+        "jan" -> "The Wolf Moon"
+        "feb" -> "The Snow Moon"
+        "mar" -> "The Thaw Moon"
+        "apr" -> "The Pink Moon"
+        "may" -> "The Flower Moon"
+        "jun" -> "The Strawberry Moon"
+        "jul" -> "The Thunder Moon"
+        "aug" -> "The Starfall Moon"
+        "sep" -> "The Harvest Moon"
+        "oct" -> "The Hunter's Moon"
+        "nov" -> "The Frost Moon"
+        "dec" -> "The Cold Moon"
         else -> "Gifts of the Heavens"
     }
 
@@ -127,6 +211,18 @@ object ContentEn : Content {
         "town" -> "Keeper of the Old Town"
         "mist" -> "Mistwalker"
         "stars" -> "Child of the Stars"
+        "jan" -> "Wolf-Moon Walker"
+        "feb" -> "Reveller of the Snow Moon"
+        "mar" -> "Spring-Caller"
+        "apr" -> "April's Jester"
+        "may" -> "Friend of Nightingales"
+        "jun" -> "Keeper of the White Nights"
+        "jul" -> "Storm-Tamer"
+        "aug" -> "Wish-Catcher"
+        "sep" -> "Spinner of Summer"
+        "oct" -> "Friend of the Leshy"
+        "nov" -> "Greeter of the First Snow"
+        "dec" -> "Keeper of Midnight"
         else -> "Child of the Stars"
     }
 
@@ -172,9 +268,10 @@ object ContentEn : Content {
         "rare" to listOf("Glimmer of Blue", "Collector of Rarities", "Rare Breed", "Hundred Wonders"),
         "epic" to listOf("Touched by Magic", "Spellbound", "Arcane Hoard"),
         "legend" to listOf("Legendary Luck", "Fortune's Favourite", "Chosen by Fate"),
-        "relic" to listOf("Curiosity Shelf", "Cabinet of Wonders", "Museum Wing", "Hall of Relics", "Royal Collection", "Keeper of Treasures", "Six Sets' Worth", "A Season's Worth", "Half the Year Kept", "Three Seasons Kept", "Ten Sets' Worth", "Eleven Sets' Worth", "Every Last Relic"),
-        "set" to listOf("Complete Set", "Pair of Sets", "Three Sets Whole", "Four Sets Whole", "Five Sets Whole", "Six Sets Whole", "Seven Sets Whole", "Eight Sets Whole", "Nine Sets Whole", "Ten Sets Whole", "Eleven Sets Whole", "All Twelve Sets"),
+        "relic" to listOf("Curiosity Shelf", "Cabinet of Wonders", "Museum Wing", "Hall of Relics", "Royal Collection", "Keeper of Treasures", "Six Sets' Worth", "Seven Sets' Worth", "Eight Sets' Worth", "Nine Sets' Worth", "Ten Sets' Worth", "Eleven Sets' Worth", "Twelve Sets' Worth", "Fourteen Sets' Worth", "Sixteen Sets' Worth", "Eighteen Sets' Worth", "Twenty Sets' Worth", "Twenty-Two Sets' Worth", "Every Last Relic"),
+        "set" to listOf("Complete Set", "Pair of Sets", "Three Sets Whole", "Four Sets Whole", "Five Sets Whole", "Six Sets Whole", "Seven Sets Whole", "Eight Sets Whole", "Nine Sets Whole", "Ten Sets Whole", "Eleven Sets Whole", "Twelve Sets Whole", "Fourteen Sets Whole", "Sixteen Sets Whole", "Eighteen Sets Whole", "Twenty Sets Whole", "Twenty-Two Sets Whole", "All Twenty-Four Sets"),
         "season" to listOf("A Season Gathered", "Two Seasons", "Three Seasons", "The Turning Year"),
+        "month" to listOf("A Month Gathered", "Three Months", "Half a Year", "The Twelve Months"),
         "stars" to listOf("First Glimmer", "Starlit Shelf", "Constellation", "Night Sky", "Hundred Stars", "Milky Way", "Two Hundred Stars", "Firmament"),
         "radiant" to listOf("Radiant Relic", "Three Radiant", "Ten Radiant", "Treasury of Light", "Every Relic Radiant"),
         "sector" to listOf("Beyond the Gate", "Three Lands", "Five Lands", "Ten Lands", "Twenty Lands", "Thirty Lands", "Fifty Lands", "Seventy-Five Lands", "Hundred Lands", "Two Hundred Lands"),
@@ -224,6 +321,7 @@ object ContentEn : Content {
         "relic" -> "Relics"
         "set" -> "Relic sets"
         "season" -> "Seasonal sets"
+        "month" -> "Sets of the months"
         "stars" -> "Relic stars"
         "radiant" -> "Radiant relics"
         "arms" -> "Arms of the lands"
@@ -270,6 +368,7 @@ object ContentEn : Content {
             "relic" -> if (g == app.fogwalk.domain.Relics.all.size.toLong()) "Collect every relic" else "Collect $n different relics"
             "set" -> if (g == 1L) "Complete a relic set" else "Complete $n relic sets"
             "season" -> if (g == 1L) "Complete a seasonal set" else "Complete $n seasonal sets"
+            "month" -> if (g == 1L) "Complete a month's set" else "Complete $n months' sets"
             "stars" -> "Gather $n stars on your relics"
             "radiant" -> if (g == 1L) "Raise a relic to five stars" else "Raise $n relics to five stars"
             "arms" -> if (g == 1L) "Raise a land's banner" else "Raise banners of $n different arms"

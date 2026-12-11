@@ -91,23 +91,46 @@ object Caches {
     private fun seed(tx: Int, ty: Int, week: Long): Long =
         (tx.toLong() * 73_856_093L) xor (ty.toLong() * 19_349_663L) xor (week * 83_492_791L) xor 0x5DEECE66DL
 
-    /** What opening [cache] in [season] gives, with [owned] relic ids already collected; the week's event bends it. */
-    fun open(cache: Cache, owned: Set<String>, season: String): Loot {
+    /**
+     * What opening [cache] gives while the timed sets [open] are on, with [owned] relic ids already collected; the
+     * week's event bends it. Now and then a thing from the workshop lies in it too, see [gift].
+     */
+    fun open(cache: Cache, owned: Set<String>, open: Set<String>): Loot {
         val rnd = Random(cache.key.hashCode().toLong() * 31 + 7)
+        val item = gift(cache)
         val event = WeekEvents.weekOf(cache.key)?.let { WeekEvents.of(it) }
         val base = cache.rarity.coins + rnd.nextInt(cache.rarity.coins / 2 + 1)
         val coins = if (event == WeekEvent.GOLD_RUSH) (base * WeekEvents.GOLD_FACTOR).toInt() else base
         val chance = if (event == WeekEvent.CURIOS) cache.rarity.relicChance * WeekEvents.RELIC_FACTOR else cache.rarity.relicChance
-        if (rnd.nextDouble() >= chance) return Loot(coins, cache.rarity.xp, null, false)
+        if (rnd.nextDouble() >= chance) return Loot(coins, cache.rarity.xp, null, false, item)
         // Mostly a relic of the cache's own quality, sometimes one step lower.
         val tier = if (cache.rarity.ordinal > 0 && rnd.nextDouble() < 0.3) cache.rarity.ordinal - 1 else cache.rarity.ordinal
-        val pool = Relics.pool(Rarity.entries[tier], season)
+        val pool = Relics.pool(Rarity.entries[tier], open)
         var relic = pool[rnd.nextInt(pool.size)]
         // One second chance at something new keeps the collection moving.
         if (relic.id in owned) relic = pool[rnd.nextInt(pool.size)]
         val duplicate = relic.id in owned
-        return Loot(coins + if (duplicate) Relics.dupeCoins(relic) else 0, cache.rarity.xp, relic, duplicate)
+        return Loot(coins + if (duplicate) Relics.dupeCoins(relic) else 0, cache.rarity.xp, relic, duplicate, item)
+    }
+
+    /** How likely a chest of each quality holds a thing from the workshop, by [Rarity] order. */
+    private val GIFT_CHANCE = doubleArrayOf(0.02, 0.04, 0.08, 0.15)
+
+    /**
+     * The workshop's thing [cache] holds besides its loot, if any (#138): so a chest still brings something to use
+     * once the sets are gathered. Rolled on its own seed, so the relics chests give stay as they were.
+     */
+    fun gift(cache: Cache): String? {
+        val rnd = Random(cache.key.hashCode().toLong() * 131 + 17)
+        if (rnd.nextDouble() >= GIFT_CHANCE[cache.rarity.ordinal]) return null
+        val r = rnd.nextInt(100)
+        return when {
+            r < 45 -> "key"
+            r < 80 -> "compass"
+            else -> "star"
+        }
     }
 }
 
-data class Loot(val coins: Int, val xp: Int, val relic: Relic?, val duplicate: Boolean)
+/** [item]: a thing from the workshop found in the chest besides, see [Caches.gift]. */
+data class Loot(val coins: Int, val xp: Int, val relic: Relic?, val duplicate: Boolean, val item: String? = null)

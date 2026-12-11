@@ -13,8 +13,8 @@ Common, rare, epic and legendary chests are hidden all over the map and turn up 
 ✨ SHRINES OF THE DAY
 Every day three shrines awaken where the mist is thickest: golden, grove and azure. Reach any one of them for the day's richest reward.
 
-🏺 72 RELICS
-Twelve sets, from a brass compass to a dragon's scale, four of them found only in their own season. Copies raise a relic's stars; a full set earns a title and gold.
+🏺 144 RELICS
+Twenty-four sets, from a brass compass to a dragon's scale: four found only in their own season, twelve only in their own month. Copies raise a relic's stars; a full set earns a title and gold.
 
 📜 QUESTS, STREAKS AND OATHS
 • Quests of the day on the Guild's board, and a quest of the week
@@ -33,7 +33,7 @@ Search a circle in the mist by warmer, colder; hear where the week's best chest 
 🪙 THE MERCHANT
 Gold from the road buys companions and new mists for the map, gear that improves in five steps, torches, seeing stones, wards of the streak and altars that lift the mist where you can't walk.
 
-🏅 239 DEEDS
+🏅 255 DEEDS
 Walk 1 km… 1,000 km; open a chest… a thousand; a year-long streak; night and dawn journeys. Climb from Wanderer to Legend of the Realm.
 
 👣 JOURNEYS WITH THE SCREEN OFF

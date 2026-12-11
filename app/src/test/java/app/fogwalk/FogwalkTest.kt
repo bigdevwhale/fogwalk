@@ -130,7 +130,7 @@ class FogwalkTest {
     fun questsAreFixedForTheDay() {
         assertEquals(Quests.daily(20_000, 5), Quests.daily(20_000, 5))
         assertEquals(3, Quests.daily(20_000, 5).size)
-        assertEquals(72, Relics.all.size)
+        assertEquals(144, Relics.all.size)
     }
 
     @Test
@@ -356,14 +356,14 @@ class FogwalkTest {
 
     @Test
     fun rewardRelicsPreferMissingOnes() {
-        val epic = Relics.pool(Rarity.EPIC, "autumn")
+        val epic = Relics.pool(Rarity.EPIC, setOf("autumn"))
         val owned = epic.dropLast(1).map { it.id }.toSet()
         repeat(20) { seed ->
-            val (r, dup) = pickRelic(Rarity.EPIC, owned, seed.toLong(), "autumn")
+            val (r, dup) = pickRelic(Rarity.EPIC, owned, seed.toLong(), setOf("autumn"))
             assertEquals(epic.last().id, r.id)
             assertFalse(dup)
         }
-        assertTrue(pickRelic(Rarity.EPIC, epic.map { it.id }.toSet(), 1, "autumn").second)
+        assertTrue(pickRelic(Rarity.EPIC, epic.map { it.id }.toSet(), 1, setOf("autumn")).second)
     }
 
     @Test
@@ -376,7 +376,7 @@ class FogwalkTest {
         assertEquals(java.time.LocalDate.of(2027, 3, 1).toEpochDay(), Seasons.nextStart(java.time.LocalDate.of(2026, 12, 31).toEpochDay()))
         assertEquals(day, Seasons.startOf("autumn", day))
         assertEquals(java.time.LocalDate.of(2027, 6, 1).toEpochDay(), Seasons.startOf("summer", day))
-        val pool = Rarity.entries.flatMap { Relics.pool(it, "autumn") }
+        val pool = Rarity.entries.flatMap { Relics.pool(it, setOf("autumn")) }
         assertTrue(pool.none { Relics.isSeasonal(it.set) && it.set != "autumn" })
         assertEquals(48 + 6, pool.size)
         // Each seasonal set mixes qualities up to a legendary.
@@ -384,9 +384,46 @@ class FogwalkTest {
         // A chest opened in winter never gives an autumn relic.
         repeat(300) { i ->
             val cache = app.fogwalk.domain.Cache("c:1:$i:0:0", 55.7, 37.6, Rarity.LEGENDARY)
-            val r = Caches.open(cache, emptySet(), "winter").relic
+            val r = Caches.open(cache, emptySet(), setOf("winter")).relic
             assertTrue(r == null || r.set != "autumn")
         }
+    }
+
+    @Test
+    fun monthsSetsTurnUpOnlyInTheirMonthAndMoreOften() {
+        val day = java.time.LocalDate.of(2026, 12, 11).toEpochDay()
+        assertEquals("dec", app.fogwalk.domain.Months.of(day))
+        assertEquals(setOf("winter", "dec"), Relics.openOn(day, 55.7))
+        assertEquals(setOf("summer", "dec"), Relics.openOn(day, -33.9))
+        assertEquals(java.time.LocalDate.of(2026, 12, 31).toEpochDay(), app.fogwalk.domain.Months.lastDay(day))
+        assertEquals(day, app.fogwalk.domain.Months.startOf("dec", day))
+        assertEquals(java.time.LocalDate.of(2027, 1, 1).toEpochDay(), app.fogwalk.domain.Months.startOf("jan", day))
+        assertEquals(java.time.LocalDate.of(2027, 11, 1).toEpochDay(), app.fogwalk.domain.Months.startOf("nov", day))
+        // Each month's set: six relics, two common, two rare, an epic and a legendary.
+        Relics.monthly.forEach { m ->
+            assertEquals(listOf(Rarity.COMMON, Rarity.COMMON, Rarity.RARE, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY), Relics.inSet(m).map { it.rarity })
+        }
+        val pool = Relics.pool(Rarity.LEGENDARY, setOf("winter", "dec"))
+        assertTrue(pool.none { Relics.isMonthly(it.set) && it.set != "dec" })
+        assertEquals(Relics.MONTH_WEIGHT, pool.count { it.id == "tree_star" })
+        assertEquals(1, pool.count { it.id == "winter_crown" })
+        // A chest opened in December never gives a January relic.
+        repeat(300) { i ->
+            val cache = app.fogwalk.domain.Cache("c:1:$i:0:0", 55.7, 37.6, Rarity.EPIC)
+            val r = Caches.open(cache, emptySet(), setOf("winter", "dec")).relic
+            assertTrue(r == null || r.set != "jan")
+        }
+    }
+
+    @Test
+    fun chestsSometimesHoldAThingFromTheWorkshop() {
+        val gifts = (0 until 4000).map { i -> Caches.gift(app.fogwalk.domain.Cache("c:9:$i:0:0", 0.0, 0.0, Rarity.LEGENDARY)) }
+        val share = gifts.count { it != null } / 4000.0
+        assertTrue(share in 0.10..0.20)
+        assertEquals(setOf("key", "compass", "star"), gifts.filterNotNull().toSet())
+        // The same chest always holds the same, and its loot says so.
+        val c = app.fogwalk.domain.Cache("c:9:1:0:0", 0.0, 0.0, Rarity.RARE)
+        assertEquals(Caches.gift(c), Caches.open(c, emptySet(), setOf("winter", "dec")).item)
     }
 
     @Test

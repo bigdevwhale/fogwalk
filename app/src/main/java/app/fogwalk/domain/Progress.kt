@@ -118,6 +118,8 @@ data class Facts(
     /** Relics at the top star. */
     val radiant: Int,
     val seasonSets: Int,
+    /** Months' sets complete (#138). */
+    val monthSets: Int = 0,
     val arms: Int,
     /** Expeditions brought to their goal, things made in the workshop, and looks bought. */
     val expeditions: Int = 0,
@@ -146,9 +148,10 @@ object Badges {
         g("rare", 1, 10, 50, 100) { it.rare },
         g("epic", 1, 10, 25) { it.epic },
         g("legend", 1, 5, 10) { it.legendary },
-        g("relic", 3, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72) { it.relics },
-        g("set", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) { it.sets },
+        g("relic", 3, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 96, 108, 120, 132, 144) { it.relics },
+        g("set", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24) { it.sets },
         g("season", 1, 2, 3, 4) { it.seasonSets },
+        g("month", 1, 3, 6, 12) { it.monthSets },
         g("stars", 5, 15, 30, 60, 100, 150, 200, 300) { it.stars },
         g("radiant", 1, 3, 10, 25, 60) { it.radiant },
         g("sector", 1, 3, 5, 10, 20, 30, 50, 75, 100, 200) { it.sectors },

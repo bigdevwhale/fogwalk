@@ -8,6 +8,22 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.16.0] - 2026-12-11
+### Added
+- **Sets of the months (#138):** twelve new relic sets, one for each month, from the Wolf Moon (a silver wolf, a wolf-moon pendant) to the Cold Moon (a nutcracker, a tree-top star). Their relics turn up only in their own month, three times as often then; whatever stays hidden waits a year. 144 relics in all.
+- **Chests now and then hold a thing from the workshop:** a golden key, a seeker's compass or a falling star, more often in rarer chests. It goes into the workshop bag.
+- **New deeds:** sets of the months, and more steps for relics (up to 144) and sets (up to 24).
+### Changed
+- **Mists are in Finery (#133):** fog styles moved from the companions room into Finery, as one more kind of look, and the shop banner text fits.
+### Fixed
+- **One golden key at a time (#139):** turning a second key while one is already turned is refused. It used to wait for the chest after, so it looked as if the gold was spent for nothing.
+- **Relic deeds named after seasons (#136):** "A Season's Worth", "Half the Year Kept" and "Three Seasons Kept" are now named for the sets they count.
+<!-- tg
+Наборы месяцев: двенадцать новых наборов реликвий, по одному на каждый месяц. Попадаются только в свой месяц, зато тогда втрое чаще. Всего теперь 144 реликвии.
+В сундуках иногда находятся золотой ключ, компас искателя или падающая звезда.
+Туманы переехали в «Убранство». Золотой ключ теперь поворачивается по одному. Деяния за реликвии больше не называются по сезонам.
+-->
+
 ## [1.15.0] - 2026-12-08
 ### Added
 - **Two new relic sets, found all year:** Old Town Finds (rare: a tram ticket, a lion door knocker, a rooftop gargoyle and more) and Gifts of the Mist (epic: bottled mist, a silver moth, the Heart of the Mist and more). 72 relics in all.

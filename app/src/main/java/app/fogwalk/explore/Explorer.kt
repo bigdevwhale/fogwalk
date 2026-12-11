@@ -29,7 +29,6 @@ import app.fogwalk.domain.Levels
 import app.fogwalk.domain.Monuments
 import app.fogwalk.domain.Rarity
 import app.fogwalk.domain.Relics
-import app.fogwalk.domain.Seasons
 import app.fogwalk.domain.Sectors
 import app.fogwalk.domain.Shop
 import app.fogwalk.domain.Skew
@@ -124,6 +123,8 @@ sealed interface GameEvent {
     data object RaceStarted : GameEvent
     /** [margin] ms the walker beat the shadow by; negative when the shadow won. */
     data class RaceDone(val won: Boolean, val margin: Long) : GameEvent
+    /** A chest held [item], a thing from the workshop, and it went into the bag. */
+    data class Gift(val item: String) : GameEvent
     /** A falling star from the workshop cleared [cells] of mist. */
     data class StarFell(val cells: Int) : GameEvent
     /** Camp [index] (from 1) of an expedition of [of] reached, for [xp]; the last one shows its find instead. */
@@ -527,7 +528,7 @@ class Explorer(
     /** Opens [c] for its loot; false when it was already open. */
     private suspend fun open(c: Cache, at: Long, s: app.fogwalk.data.Settings): Boolean {
         val day = Instant.ofEpochMilli(at).atZone(zone()).toLocalDate().toEpochDay()
-        val loot = Caches.open(c, ownedRelics, Seasons.of(day, c.lat))
+        val loot = Caches.open(c, ownedRelics, Relics.openOn(day, c.lat))
         // A golden key turned in the workshop doubles the next chest; read afresh, as one fix may open two.
         val lucky = settings.now().luck > 0
         val k = if (lucky) Workshop.KEY_FACTOR else 1
@@ -542,6 +543,13 @@ class Explorer(
         if (c.key.startsWith("c:$openedWeek:")) opened += c.key
         loot.relic?.let { found(it.id) }
         _events.tryEmit(GameEvent.Opened(find))
+        // A thing from the workshop in the chest goes into the bag, while there is room for it.
+        loot.item?.let { item ->
+            if ((settings.now().bag[item] ?: 0) < Workshop.MAX) {
+                settings.update { it.copy(bag = it.bag + (item to (it.bag[item] ?: 0) + 1)) }
+                _events.tryEmit(GameEvent.Gift(item))
+            }
+        }
         grantSets(at)
         return true
     }
@@ -908,7 +916,7 @@ class Explorer(
         if (m > Treasures.FIND_M + min(f.accuracy.toDouble(), 15.0)) return
         val tier = Treasures.tiers[t.tier]
         val day = Instant.ofEpochMilli(f.time).atZone(zone()).toLocalDate().toEpochDay()
-        val (relic, dup) = pickRelic(tier.rarity, ownedRelics, t.bought, Seasons.of(day, t.lat))
+        val (relic, dup) = pickRelic(tier.rarity, ownedRelics, t.bought, Relics.openOn(day, t.lat))
         val find = Find(
             key = t.key, at = f.time, rarity = tier.rarity.ordinal, relic = relic.id, duplicate = dup,
             coins = tier.coins + if (dup) Relics.dupeCoins(relic) else 0, xp = tier.xp, lat = t.lat, lon = t.lon,
@@ -998,7 +1006,7 @@ class Explorer(
         val dao = db.dao()
         if (!Oaths.kept(o, dao.days())) return@withContext false
         val at = _live.value.fix
-        val (relic, dup) = pickRelic(Oaths.rarity(o.stake, o.level), ownedRelics, o.week * 31 + o.stake, Seasons.of(today(), at?.lat ?: 0.0))
+        val (relic, dup) = pickRelic(Oaths.rarity(o.stake, o.level), ownedRelics, o.week * 31 + o.stake, Relics.openOn(today(), at?.lat ?: 0.0))
         val find = Find(
             key = "o:${o.week}", at = System.currentTimeMillis(), rarity = relic.rarity.ordinal, relic = relic.id, duplicate = dup,
             coins = o.stake + if (dup) Relics.dupeCoins(relic) else 0, xp = Oaths.xp(o.stake, o.level),
@@ -1099,7 +1107,7 @@ class Explorer(
         val dao = db.dao()
         if (dao.grant(Entry(ref, at, 0, 0)) == -1L) return
         val fix = _live.value.fix
-        val (relic, dup) = pickRelic(rarity, ownedRelics, seed, Seasons.of(today(), fix?.lat ?: 0.0))
+        val (relic, dup) = pickRelic(rarity, ownedRelics, seed, Relics.openOn(today(), fix?.lat ?: 0.0))
         val find = Find(
             key = ref, at = at, rarity = rarity.ordinal, relic = relic.id, duplicate = dup,
             coins = coins + if (dup) Relics.dupeCoins(relic) else 0, xp = xp, lat = fix?.lat ?: 0.0, lon = fix?.lon ?: 0.0,
@@ -1221,8 +1229,12 @@ class Explorer(
         Bought.OK
     }
 
-    /** The golden key: the next chest opened gives twice its gold and experience. */
+    /**
+     * The golden key: the next chest opened gives twice its gold and experience. One key turns at a time (#139):
+     * a second one turned at once waited for the chest after, and looked like gold spent for nothing.
+     */
     suspend fun useKey(): Bought = withContext(worker) {
+        if (settings.now().luck > 0) return@withContext Bought.LIMIT
         if (!spend("key", System.currentTimeMillis())) return@withContext Bought.BUSY
         settings.update { it.copy(luck = it.luck + 1) }
         Bought.OK
@@ -1269,7 +1281,7 @@ class Explorer(
         settings.update { s -> if (s.expedition?.started == x.started) s.copy(expedition = null) else s }
         dao.grant(Entry(Expeditions.shardsRef(x), f.time, 0, 0))
         val day = Instant.ofEpochMilli(f.time).atZone(zone()).toLocalDate().toEpochDay()
-        val (relic, dup) = pickRelic(t.rarity, ownedRelics, x.started, Seasons.of(day, lat))
+        val (relic, dup) = pickRelic(t.rarity, ownedRelics, x.started, Relics.openOn(day, lat))
         val find = Find(
             key = Expeditions.goalKey(x), at = f.time, rarity = t.rarity.ordinal, relic = relic.id, duplicate = dup,
             coins = t.coins + if (dup) Relics.dupeCoins(relic) else 0, xp = t.xp, lat = lat, lon = lon,

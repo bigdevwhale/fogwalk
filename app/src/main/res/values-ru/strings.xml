@@ -237,6 +237,9 @@
     <string name="set_stars_max">Все реликвии на ★5</string>
     <string name="season_now">Попадаются в сундуках в этот сезон · до %1$s</string>
     <string name="season_later">Появятся в сундуках с %1$s</string>
+    <string name="month_now">Попадаются в сундуках в этом месяце · до %1$s</string>
+    <string name="monthly_sets">Наборы месяцев</string>
+    <string name="monthly_intro">У каждого месяца свой набор: его реликвии попадаются только в свой месяц, зато тогда чаще. Что не найдено, ждёт следующего года.</string>
     <string name="seasonal_sets">Сезонные наборы</string>
     <string name="seasonal_intro">Эти реликвии попадаются только в свой сезон. Что не найдено, ждёт следующего года.</string>
     <string name="set_star_up">Набор поднимается до ★%1$d</string>
@@ -484,7 +487,7 @@
     </plurals>
     <string name="companions_title">Спутники</string>
     <string name="shop_to_companions">Спутники</string>
-    <string name="shop_companions_note">Те, кто шагает по карте вместо вас. Покупаются навсегда, сменить можно когда угодно</string>
+    <string name="shop_companions_note">Шагают по карте вместо вас и дружат с вами в пути. Покупаются навсегда</string>
     <string name="pal_token">Золотая фишка</string>
     <string name="pal_hedgehog">Ёжик</string>
     <string name="pal_cat">Кот</string>
@@ -623,7 +626,8 @@
     <string name="satchel_ward_full">для оберега нет места, вместо него %1$d золота</string>
     <!-- Убранство (#109) -->
     <string name="shop_to_finery">Убранство</string>
-    <string name="shop_finery_note">След прогулки, камень памятников, рамка уровня и вспышка сундука. Только внешний вид, покупаются навсегда</string>
+    <string name="shop_finery_note">Туман, след, камень памятников, рамка и вспышка сундука. Только для вида, навсегда</string>
+    <string name="looks_tab_mist">Туман</string>
     <string name="looks_tab_trail">След</string>
     <string name="looks_tab_stone">Камень</string>
     <string name="looks_tab_frame">Рамка</string>
@@ -701,7 +705,7 @@
     <string name="craft_compass">Компас искателя</string>
     <string name="craft_compass_text">Показывает ближайший эпический или легендарный сундук в пределах %1$d км. Сундук будет виден сквозь туман до конца недели</string>
     <string name="craft_key">Золотой ключ</string>
-    <string name="craft_key_text">Поверните его, и следующий открытый сундук отдаст вдвое больше золота и опыта</string>
+    <string name="craft_key_text">Поверните его, и следующий открытый сундук отдаст вдвое больше золота и опыта. Повернуть можно один ключ за раз</string>
     <string name="star_no_fix">Звезде нужно точное место: дождитесь хорошего сигнала GPS</string>
     <string name="star_fell">Звезда упала: туман разошёлся, открыто клеток: %1$d</string>
     <string name="compass_nothing">Поблизости нет сундука, на который стоит указывать. Компас остался в суме</string>
@@ -709,6 +713,8 @@
     <string name="compass_line">%1$s · %2$s</string>
     <string name="star_used">Звезда упала туда, где вы стоите: туман вокруг разошёлся</string>
     <string name="key_turned">Ключ повёрнут: следующий сундук отдаст вдвое</string>
+    <string name="chest_gift">Ещё в сундуке: %1$s. Лежит в суме мастерской</string>
+    <string name="key_already">Один ключ уже повёрнут. Сначала откройте им сундук, потом поворачивайте следующий</string>
 
     <!-- События недели -->
     <string name="event_of_week">Событие недели</string>

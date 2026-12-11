@@ -252,7 +252,8 @@ fun relicIcon(id: String): ImageVector = when (id) {
     "lantern_gourd" -> Icons.Rounded.Mood
     "crane_feather" -> Icons.Rounded.Air
     "hearth_ember" -> Icons.Rounded.Fireplace
-    else -> Icons.Rounded.Bedtime
+    // The months' relics all have paintings; this is only their stand-in.
+    else -> if (app.fogwalk.domain.Relics.byId(id)?.let { app.fogwalk.domain.Relics.isMonthly(it.set) } == true) Icons.Rounded.Nightlight else Icons.Rounded.Bedtime
 }
 
 fun setIcon(set: String): ImageVector = when (set) {
@@ -267,6 +268,7 @@ fun setIcon(set: String): ImageVector = when (set) {
     "spring" -> Icons.Rounded.LocalFlorist
     "summer" -> Icons.Rounded.WbSunny
     "autumn" -> Icons.Rounded.Eco
+    in app.fogwalk.domain.Relics.monthly -> Icons.Rounded.Nightlight
     else -> Icons.Rounded.Star
 }
 
@@ -293,6 +295,7 @@ fun groupIcon(group: String): ImageVector = when (group) {
     "relic" -> Icons.Rounded.Museum
     "set" -> Icons.Rounded.Workspaces
     "season" -> Icons.Rounded.Eco
+    "month" -> Icons.Rounded.Nightlight
     "stars" -> Icons.Rounded.Stars
     "radiant" -> Icons.Rounded.Brightness7
     "arms" -> Icons.Rounded.Shield
@@ -334,7 +337,7 @@ fun groupColor(group: String): Pair<Color, Color> = when (group) {
     "streak", "level" -> U.c.flame to U.c.flameSoft
     "beacon", "dawn", "oath" -> U.c.rose to U.c.roseSoft
     "treasure", "gear" -> U.c.gold to U.c.goldSoft
-    "race", "season", "pal" -> U.c.sage to U.c.sageSoft
+    "race", "season", "month", "pal" -> U.c.sage to U.c.sageSoft
     "stars", "radiant" -> U.c.gold to U.c.goldSoft
     "arms" -> U.c.accent to U.c.accentSoft
     "monument", "tower", "pilgrim" -> U.c.gold to U.c.goldSoft

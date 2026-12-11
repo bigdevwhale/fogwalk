@@ -372,6 +372,12 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     val starText = stringResource(R.string.star_fell)
     val campText = stringResource(R.string.expedition_camp)
     val lostText = stringResource(R.string.expedition_lost)
+    val giftText = stringResource(R.string.chest_gift)
+    val giftNames = mapOf(
+        "key" to stringResource(R.string.craft_key),
+        "compass" to stringResource(R.string.craft_compass),
+        "star" to stringResource(R.string.craft_star),
+    )
     val sageC = U.c.sage
     val flame = U.c.flame
     val accentC = U.c.accent
@@ -392,6 +398,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                 is GameEvent.StarFell -> Toast(System.nanoTime(), Icons.Rounded.AutoAwesome, starText.format(e.cells), goldC)
                 is GameEvent.Camp -> Toast(System.nanoTime(), Icons.Rounded.Landscape, campText.format(e.index, e.of, e.xp), sageC)
                 is GameEvent.ExpeditionLost -> Toast(System.nanoTime(), Icons.Rounded.Landscape, lostText, flame)
+                is GameEvent.Gift -> Toast(System.nanoTime(), Icons.Rounded.AutoAwesome, giftText.format(giftNames[e.item].orEmpty()), goldC)
             }
             if (s.haptics && (e is GameEvent.Opened || e is GameEvent.Beacon)) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             if (t != null) {

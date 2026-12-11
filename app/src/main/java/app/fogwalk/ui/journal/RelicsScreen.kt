@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import app.fogwalk.R
 import app.fogwalk.domain.Relic
 import app.fogwalk.domain.Relics
+import app.fogwalk.domain.Months
 import app.fogwalk.domain.Seasons
 import app.fogwalk.ui.GameData
 import app.fogwalk.ui.components.CelebrateDialog
@@ -61,6 +62,8 @@ fun RelicsScreen(data: GameData, onBack: () -> Unit) {
     var shown by remember { mutableStateOf<Relic?>(null) }
     // This season's set first, then the rest in the order they come round.
     val seasonal = remember(data.season) { Relics.seasonal.sortedBy { Seasons.startOf(it, data.today, data.settings.lastLat) } }
+    // And the month's set first among the months'.
+    val monthly = remember(data.today) { Relics.monthly.sortedBy { Months.startOf(it, data.today) } }
     Column(Modifier.fillMaxSize().background(U.c.bg).statusBarsPadding()) {
         TopBar(stringResource(R.string.relics_count, data.relics.size, Relics.all.size), onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
@@ -74,6 +77,13 @@ fun RelicsScreen(data: GameData, onBack: () -> Unit) {
             Text(stringResource(R.string.seasonal_intro), style = UType.Muted, modifier = Modifier.padding(horizontal = 4.dp))
             Spacer(Modifier.height(10.dp))
             seasonal.forEach { set ->
+                SetCard(set, data) { shown = it }
+                Spacer(Modifier.height(14.dp))
+            }
+            SectionTitle(stringResource(R.string.monthly_sets))
+            Text(stringResource(R.string.monthly_intro), style = UType.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+            Spacer(Modifier.height(10.dp))
+            monthly.forEach { set ->
                 SetCard(set, data) { shown = it }
                 Spacer(Modifier.height(14.dp))
             }
@@ -128,6 +138,7 @@ private fun SetCard(set: String, data: GameData, onRelic: (Relic) -> Unit) {
                     )
                 }
                 if (Relics.isSeasonal(set)) SeasonLine(set, data, inSeason)
+                if (Relics.isMonthly(set)) MonthLine(set, data)
             }
             Text("$have/${relics.size}", style = UType.Strong.copy(color = if (complete) color else U.c.muted))
         }
@@ -153,6 +164,21 @@ private fun SeasonLine(set: String, data: GameData, inSeason: Boolean) {
     }
     Text(c.seasonName(set) + " · " + text, style = UType.Small.copy(color = if (inSeason) U.c.sage else U.c.faint))
 }
+
+@Composable
+private fun MonthLine(set: String, data: GameData) {
+    val l = locale()
+    val fmt = remember(l) { DateTimeFormatter.ofPattern("d MMMM", l) }
+    val now = Months.of(data.today) == set
+    val text = if (now) stringResource(R.string.month_now, LocalDate.ofEpochDay(Months.lastDay(data.today)).format(fmt))
+    else stringResource(R.string.season_later, LocalDate.ofEpochDay(Months.startOf(set, data.today)).format(fmt))
+    Text(monthName(set, l) + " · " + text, style = UType.Small.copy(color = if (now) U.c.sage else U.c.faint))
+}
+
+/** "January" for "jan", in the language of [l], as it stands alone. */
+internal fun monthName(set: String, l: java.util.Locale): String =
+    java.time.Month.of(Relics.monthly.indexOf(set) + 1).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, l)
+        .replaceFirstChar { it.titlecase(l) }
 
 @Composable
 private fun RelicTile(r: Relic, data: GameData, modifier: Modifier, onClick: () -> Unit) {
@@ -190,8 +216,8 @@ private fun RelicTile(r: Relic, data: GameData, modifier: Modifier, onClick: () 
 internal fun RelicsSummary(data: GameData, onOpen: () -> Unit) {
     val c = content()
     val complete = Relics.completeSets(data.relics)
-    // The all-year sets, and the one in season now.
-    val shown = Relics.core + data.season
+    // The all-year sets, the one in season now and the month's.
+    val shown = Relics.core + data.season + Months.of(data.today)
     UCard(onClick = onOpen) {
         shown.forEach { set ->
             val relics = Relics.inSet(set)
@@ -205,6 +231,7 @@ internal fun RelicsSummary(data: GameData, onOpen: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(c.setName(set), style = UType.Strong.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (Relics.isSeasonal(set)) Text(c.seasonName(set), style = UType.Small.copy(color = U.c.sage))
+                    if (Relics.isMonthly(set)) Text(monthName(set, locale()), style = UType.Small.copy(color = U.c.sage))
                 }
                 if (have == relics.size) {
                     Text(stars(Relics.setStars(set, data.copies)), style = UType.Small.copy(fontSize = 11.sp, color = U.c.gold))

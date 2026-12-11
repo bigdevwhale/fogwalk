@@ -94,7 +94,7 @@ import kotlinx.coroutines.withContext
 
 /** The merchant's rooms: one shown at a time, each under its own painted banner. */
 private enum class Ware(val chip: Int, val note: Int, @DrawableRes val banner: Int, @DrawableRes val sign: Int) {
-    LOOKS(R.string.shop_to_looks, R.string.shop_looks_note, R.drawable.banner_looks, R.drawable.companion_hedgehog),
+    LOOKS(R.string.shop_to_companions, R.string.shop_companions_note, R.drawable.banner_looks, R.drawable.companion_hedgehog),
     FINERY(R.string.shop_to_finery, R.string.shop_finery_note, R.drawable.banner_looks, R.drawable.ui_sparkles),
     CHARMS(R.string.shop_to_boosts, R.string.shop_boosts_note, R.drawable.banner_charms, R.drawable.item_seeing_stone),
     WORKSHOP(R.string.shop_to_workshop, R.string.shop_workshop_note, R.drawable.banner_shop, R.drawable.relic_hourglass),
@@ -127,10 +127,11 @@ private class Offer(
 @Composable
 fun TreasuryTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     var ware by rememberSaveable { mutableStateOf(Ware.LOOKS) }
-    // The finery room shows one kind of look at a time, so its two dozen don't make one long scroll.
-    var kind by rememberSaveable { mutableStateOf(Looks.Kind.TRAIL) }
+    // The finery room shows one kind of look at a time, so its two dozen don't make one long scroll; the mists
+    // are one of its kinds too (#133), as they change only how the map looks.
+    var kind by rememberSaveable { mutableStateOf(STYLE) }
     var open by remember { mutableStateOf<String?>(null) }
-    val offers = offers(data, ware, go).filter { ware != Ware.FINERY || it.key.startsWith(kind.prefix + ":") }
+    val offers = offers(data, ware, go).filter { ware != Ware.FINERY || it.key.startsWith("$kind:") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Banner(ware.banner, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -196,11 +197,14 @@ private fun sectionTitle(prefix: String): String? = when (prefix) {
     else -> null
 }
 
-/** The kinds of finery as tabs: the trail, the stone, the frame, the burst. */
+/** The finery tab of the mists, beside the kinds of [Looks]. */
+private const val STYLE = "style"
+
+/** The kinds of finery as tabs, by key prefix: the mist, the trail, the stone, the frame, the burst. */
 @Composable
-private fun KindTabs(kind: Looks.Kind, onPick: (Looks.Kind) -> Unit) {
+private fun KindTabs(kind: String, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(CircleShape).background(U.c.surface2).padding(3.dp)) {
-        Looks.Kind.entries.forEach { k ->
+        (listOf(STYLE) + Looks.Kind.entries.map { it.prefix }).forEach { k ->
             val on = k == kind
             Box(
                 Modifier.weight(1f).clip(CircleShape).background(if (on) U.c.accent else Color.Transparent)
@@ -210,13 +214,14 @@ private fun KindTabs(kind: Looks.Kind, onPick: (Looks.Kind) -> Unit) {
                 Text(
                     stringResource(
                         when (k) {
-                            Looks.Kind.TRAIL -> R.string.looks_tab_trail
-                            Looks.Kind.STONE -> R.string.looks_tab_stone
-                            Looks.Kind.FRAME -> R.string.looks_tab_frame
-                            Looks.Kind.BURST -> R.string.looks_tab_burst
+                            STYLE -> R.string.looks_tab_mist
+                            Looks.Kind.TRAIL.prefix -> R.string.looks_tab_trail
+                            Looks.Kind.STONE.prefix -> R.string.looks_tab_stone
+                            Looks.Kind.FRAME.prefix -> R.string.looks_tab_frame
+                            else -> R.string.looks_tab_burst
                         }
                     ),
-                    style = UType.Strong.copy(fontSize = 14.sp, color = if (on) Color.White else U.c.muted), maxLines = 1,
+                    style = UType.Strong.copy(fontSize = 13.sp, color = if (on) Color.White else U.c.muted), maxLines = 1,
                 )
             }
         }
@@ -366,6 +371,8 @@ private fun offers(data: GameData, ware: Ware, go: Go): List<Offer> {
                     buy = { buy("pal:${pal.id}", pal.price) { container.settings.update { it.copy(owned = it.owned + Companions.key(pal.id), companion = pal.id) } } },
                 )
             }
+        }
+        Ware.FINERY -> {
             Shop.styles.forEach { st ->
                 val has = st.id in s.owned
                 val on = s.fog == st.id
@@ -378,8 +385,6 @@ private fun offers(data: GameData, ware: Ware, go: Go): List<Offer> {
                     buy = { buy("style:${st.id}", st.price) { container.settings.update { it.copy(owned = it.owned + st.id, fog = st.id) } } },
                 )
             }
-        }
-        Ware.FINERY -> {
             Looks.Kind.entries.forEach { kind ->
                 Looks.of(kind).forEach { look ->
                     val has = Looks.owns(look, s.owned)
@@ -619,6 +624,7 @@ private suspend fun useCrafted(context: android.content.Context, id: String) {
         b == Bought.NOTHING -> R.string.compass_nothing
         b == Bought.OK && id == "compass" -> R.string.compass_set
         b == Bought.OK && id == "key" -> R.string.key_turned
+        b == Bought.LIMIT && id == "key" -> R.string.key_already
         else -> return
     }
     withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
