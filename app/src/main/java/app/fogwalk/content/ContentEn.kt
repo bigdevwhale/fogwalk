@@ -354,12 +354,12 @@ object ContentEn : Content {
         else -> "Mists"
     }
 
-    override fun badgeText(b: Badge): String {
+    override fun badgeText(b: Badge, imperial: Imperial?): String {
         val g = b.goal.toLong()
         val n = String.format(java.util.Locale.US, "%,d", g)
         return when (b.group) {
-            "km" -> "Walk $n km in total"
-            "area" -> "Chart ${Content.km2(b.goal)} km² of the realm"
+            "km" -> "Walk ${imperial?.far?.invoke(b.goal * 1000) ?: "$n km"} in total"
+            "area" -> "Chart ${imperial?.area?.invoke(b.goal * 1_000_000) ?: (Content.km2(b.goal) + " km²")} of the realm"
             "cells" -> "Reveal $n cells"
             "cache" -> if (g == 1L) "Open your first chest" else "Open $n chests"
             "rare" -> if (g == 1L) "Open a rare chest" else "Open $n rare chests or better"
@@ -381,7 +381,7 @@ object ContentEn : Content {
             "weekly" -> if (g == 1L) "Complete a great quest of the week" else "Complete $n great quests"
             "days" -> "Be on the road on $n different days"
             "bigday" -> "Reveal $n cells in one day"
-            "longday" -> "Walk $n km in one day"
+            "longday" -> "Walk ${imperial?.far?.invoke(b.goal * 1000) ?: "$n km"} in one day"
             "night" -> "Reveal $n cells after 22:00"
             "dawn" -> "Reveal $n cells before 7:00"
             "level" -> "Reach level $n"
@@ -421,16 +421,16 @@ object ContentEn : Content {
         else -> "The grey mist of the borderlands"
     }
 
-    override fun quest(q: Quest): String = when (q.goal) {
+    override fun quest(q: Quest, imperial: Imperial?): String = when (q.goal) {
         Goal.CELLS -> "Reveal ${q.target} new cells"
-        Goal.METERS -> "Walk ${km(q.target)} km"
+        Goal.METERS -> "Walk ${imperial?.far?.invoke(q.target.toDouble()) ?: (km(q.target) + " km")}"
         Goal.CACHES -> if (q.target == 1) "Open a chest" else "Open ${q.target} chests"
         Goal.RARE -> "Open a rare chest or better"
         Goal.BEACON -> "Reach one of the day's shrines"
     }
 
-    override fun oath(o: app.fogwalk.domain.Oath): String = when (o.goal) {
-        app.fogwalk.domain.OathGoal.METERS -> "Walk ${km(o.target)} km by Sunday"
+    override fun oath(o: app.fogwalk.domain.Oath, imperial: Imperial?): String = when (o.goal) {
+        app.fogwalk.domain.OathGoal.METERS -> "Walk ${imperial?.far?.invoke(o.target.toDouble()) ?: (km(o.target) + " km")} by Sunday"
         app.fogwalk.domain.OathGoal.CELLS -> "Reveal ${o.target} new cells by Sunday"
         app.fogwalk.domain.OathGoal.CHESTS -> if (o.target == 1) "Open a chest by Sunday" else "Open ${o.target} chests by Sunday"
         app.fogwalk.domain.OathGoal.SHRINES -> if (o.target == 1) "Reach a shrine by Sunday" else "Reach ${o.target} shrines by Sunday"

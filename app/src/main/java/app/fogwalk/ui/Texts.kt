@@ -140,20 +140,45 @@ private fun imperial(context: Context): Boolean =
     runCatching { runBlocking { context.container.settings.now().units == Units.IMPERIAL } }.getOrDefault(false)
 
 /** "850 m", "3.4 km", or feet and miles. */
-fun formatDistance(context: Context, meters: Double, imperial: Boolean = imperial(context)): String {
+fun formatDistance(context: Context, meters: Double, imperial: Boolean = imperial(context), down: Boolean = false): String {
     val l = context.resources.configuration.locales[0]
+    // Rounded down, a distance walked never shows as reached before it is: 3260 m of 3300 read "3.3 km / 3.3 km" (#157).
+    fun shown(v: Double): String = if (v < 10) String.format(l, "%.1f", if (down) kotlin.math.floor(v * 10) / 10 else v)
+    else String.format(l, "%.0f", if (down) kotlin.math.floor(v) else v)
     return if (imperial) {
         val miles = meters / 1609.344
         if (miles < 0.1) context.getString(R.string.unit_ft, (meters * 3.28084).toInt())
-        else context.getString(R.string.unit_mi, String.format(l, if (miles < 10) "%.1f" else "%.0f", miles))
+        else context.getString(R.string.unit_mi, shown(miles))
     } else {
         if (meters < 1000) context.getString(R.string.unit_m, (meters / 10).toInt() * 10)
-        else context.getString(R.string.unit_km, String.format(l, if (meters < 10_000) "%.1f" else "%.0f", meters / 1000))
+        else context.getString(R.string.unit_km, shown(meters / 1000))
     }
 }
 
 @Composable
 fun distance(meters: Double, imperial: Boolean): String = formatDistance(LocalContext.current, meters, imperial)
+
+/** Miles for the goals written in kilometres, when the walker chose miles (#149); null with kilometres. */
+@Composable
+fun imperialUnits(): app.fogwalk.content.Imperial? {
+    val context = LocalContext.current
+    if (!imperial(context)) return null
+    return remember(context) { app.fogwalk.content.Imperial({ formatDistance(context, it, true) }, { formatArea(context, it, true) }) }
+}
+
+/** A short reach in whole metres, or feet with miles (#149): a perk or a hint, where tens would hide a step. */
+@Composable
+fun near(meters: Double): String {
+    val context = LocalContext.current
+    return if (imperial(context)) context.getString(R.string.unit_ft, (meters * 3.28084).toInt()) else context.getString(R.string.unit_m, meters.toInt())
+}
+
+/** "walked / goal": the walked part rounded down, so it reads as the goal only once the goal is reached (#157). */
+@Composable
+fun distanceOf(walked: Double, goal: Double, imperial: Boolean): String {
+    val context = LocalContext.current
+    return formatDistance(context, walked.coerceAtMost(goal), imperial, down = true) + " / " + formatDistance(context, goal, imperial)
+}
 
 /** The New Year's Eve walk: exactly 2027 m where metres are used, so the year shows; miles as usual. */
 @Composable
@@ -163,9 +188,10 @@ fun nightDistance(imperial: Boolean): String =
 
 /** Explored area: square metres while small, then km² or mi². */
 @Composable
-fun area(m2: Double, imperial: Boolean): String {
-    val context = LocalContext.current
-    val l = locale()
+fun area(m2: Double, imperial: Boolean): String = formatArea(LocalContext.current, m2, imperial)
+
+fun formatArea(context: Context, m2: Double, imperial: Boolean): String {
+    val l = context.resources.configuration.locales[0]
     return if (imperial) {
         val mi2 = m2 / 2_589_988.0
         context.getString(R.string.unit_mi2, String.format(l, if (mi2 < 1) "%.2f" else "%.1f", mi2))

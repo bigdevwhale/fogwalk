@@ -58,7 +58,8 @@ import app.fogwalk.ui.components.Bar
 import app.fogwalk.ui.components.SectionTitle
 import app.fogwalk.ui.components.UCard
 import app.fogwalk.ui.content
-import app.fogwalk.ui.distance
+import app.fogwalk.ui.distanceOf
+import app.fogwalk.ui.formatDistance
 import app.fogwalk.ui.locale
 import app.fogwalk.ui.map.CoinIcon
 import app.fogwalk.ui.theme.U
@@ -270,7 +271,7 @@ private fun QuestCard(q: Quest, data: GameData, imperial: Boolean, weekly: Boole
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(c.quest(q), style = UType.Strong.copy(fontSize = 15.sp))
+                Text(c.quest(q, app.fogwalk.ui.imperialUnits()), style = UType.Strong.copy(fontSize = 15.sp))
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CoinIcon(Modifier.size(12.dp))
@@ -304,7 +305,7 @@ private fun QuestCard(q: Quest, data: GameData, imperial: Boolean, weekly: Boole
             Bar(progress.toFloat() / q.target, color = color, track = soft)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (q.goal == Goal.METERS) "${distance(progress.toDouble().coerceAtMost(q.target.toDouble()), imperial)} / ${distance(q.target.toDouble(), imperial)}"
+                if (q.goal == Goal.METERS) distanceOf(progress.toDouble(), q.target.toDouble(), imperial)
                 else "${progress.coerceAtMost(q.target)} / ${q.target}",
                 style = UType.Small,
             )
@@ -392,7 +393,7 @@ private fun HolidayCard(data: GameData, imperial: Boolean) {
                 Spacer(Modifier.height(6.dp))
                 Bar((eve / h.NIGHT_M).toFloat().coerceIn(0f, 1f), Modifier.fillMaxWidth().height(6.dp))
                 Spacer(Modifier.height(4.dp))
-                Text(distance(eve, imperial) + " / " + need, style = UType.Small)
+                Text(formatDistance(LocalContext.current, eve, imperial, down = true) + " / " + need, style = UType.Small)
                 if (eve >= h.NIGHT_M) {
                     Spacer(Modifier.height(10.dp))
                     app.fogwalk.ui.components.PrimaryButton(

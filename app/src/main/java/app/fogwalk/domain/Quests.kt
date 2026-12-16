@@ -87,20 +87,22 @@ object Beacons {
     }
 
     /**
-     * The shrines moved onto walkable [ways] (#21): of each kind's places that have a path near, the
-     * least explored, set on the path. Null if some kind has no path near any of its places.
+     * The [placed] shrines moved onto walkable [ways] (#21): each steps onto the path nearest to where it
+     * stands, or, with none near it, to the nearest of its kind's other places that has one. OpenStreetMap
+     * can answer minutes after the shrines were shown, and choosing afresh among all six places then sent
+     * a shrine already walked toward off to another part of town. Null if some kind has no path near at all.
      */
     fun onPaths(
+        placed: List<Shrine>,
         cands: List<Pair<ShrineKind, List<Pair<Double, Double>>>>,
         ways: List<List<Pair<Double, Double>>>,
-        explored: (Double, Double) -> Int,
-        avoid: List<Pair<Double, Double>> = emptyList(),
-        seed: Long = 0,
         snap: (Double, Double, List<List<Pair<Double, Double>>>) -> Pair<Double, Double>?,
-    ): List<Shrine>? = cands.map { (kind, cs) ->
-        val on = cs.mapNotNull { (a, b) -> snap(a, b, ways) }
-        if (on.isEmpty()) return null
-        choose(on, avoid, seed + kind.ordinal, explored).let { (a, b) -> Shrine(kind, a, b) }
+    ): List<Shrine>? = placed.map { sh ->
+        val (a, b) = snap(sh.lat, sh.lon, ways)
+            ?: cands.firstOrNull { it.first == sh.kind }?.second.orEmpty().mapNotNull { (a, b) -> snap(a, b, ways) }
+                .minByOrNull { (a, b) -> Grid.distance(a, b, sh.lat, sh.lon) }
+            ?: return null
+        Shrine(sh.kind, a, b)
     }
 
     /** The grove's gift on [day]: 0 a lantern, 1 a seeing stone, 2 a streak shield while there is room for one. */

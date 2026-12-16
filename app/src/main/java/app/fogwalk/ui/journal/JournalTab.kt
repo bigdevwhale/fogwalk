@@ -378,7 +378,7 @@ private fun DeedsSummary(data: GameData, go: Go) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(c.badgeTitle(b.id), style = UType.Strong.copy(fontSize = 15.sp))
-                    Text(c.badgeText(b), style = UType.Muted)
+                    Text(c.badgeText(b, app.fogwalk.ui.imperialUnits()), style = UType.Muted)
                     Spacer(Modifier.height(5.dp))
                     Bar(b.share(data.facts).toFloat(), Modifier.height(6.dp), color = color, track = soft)
                 }

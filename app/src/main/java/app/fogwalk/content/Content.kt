@@ -5,6 +5,12 @@ import app.fogwalk.domain.Quest
 import app.fogwalk.domain.Rarity
 import java.util.Locale
 
+/**
+ * Distances and areas in miles, for a walker who chose them (#149): goals written in kilometres
+ * otherwise stayed in kilometres. [far] takes metres, [area] square metres.
+ */
+class Imperial(val far: (Double) -> String, val area: (Double) -> String)
+
 /** Words of the world in one language: relics, sectors, ranks, badges, quests and nudges. */
 interface Content {
     fun rarity(r: Rarity): String
@@ -24,12 +30,13 @@ interface Content {
     fun badgeTitle(id: String): String
     /** Heading for a kind of deed in the book of deeds. */
     fun groupName(group: String): String
-    fun badgeText(b: Badge): String
+    /** [imperial] says goals in miles; null keeps the kilometres. */
+    fun badgeText(b: Badge, imperial: Imperial? = null): String
     fun styleName(id: String): String
     fun styleText(id: String): String
-    fun quest(q: Quest): String
+    fun quest(q: Quest, imperial: Imperial? = null): String
     /** The vow itself, e.g. "Walk 12 km by Sunday". */
-    fun oath(o: app.fogwalk.domain.Oath): String
+    fun oath(o: app.fogwalk.domain.Oath, imperial: Imperial? = null): String
     /** The evening nudge, rotating by [day]. */
     fun nudge(day: Long, streak: Boolean): String
     /** A line for the map's empty fog, rotating by [day]. */

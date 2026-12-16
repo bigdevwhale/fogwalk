@@ -445,7 +445,7 @@ private fun offers(data: GameData, ware: Ware, go: Go): List<Offer> {
             val boostMin = (boost / 60_000).toInt()
             out += Offer(
                 "charm:torch", stringResource(R.string.lantern), null,
-                stringResource(R.string.lantern_text, boostMin, (Gear.revealM(s.gear) * Shop.LANTERN_FACTOR).toInt(), Gear.revealM(s.gear).toInt()),
+                stringResource(R.string.lantern_text, boostMin, app.fogwalk.ui.near(Gear.revealM(s.gear) * Shop.LANTERN_FACTOR), app.fogwalk.ui.near(Gear.revealM(s.gear))),
                 Shop.LANTERN, art(Art.TORCH),
                 buy = { buy("lantern", Shop.LANTERN) { container.settings.update { it.copy(lanternUntil = maxOf(it.lanternUntil, now) + boost) } } },
             )
@@ -528,7 +528,8 @@ private fun offers(data: GameData, ware: Ware, go: Go): List<Offer> {
                 }
                 out += Offer(
                     "gear:${p.id}", stringResource(name), if (price == null) stringResource(R.string.gear_max) else null,
-                    gearEffect(p.id, level) + "\n" + if (price != null) stringResource(R.string.gear_next, gearValue(p.id, level + 1, imperial)) else stringResource(R.string.gear_max),
+                    // Fully learnt is said once, where the price would stand, not again under the effect (#153).
+                    gearEffect(p.id, level) + if (price != null) "\n" + stringResource(R.string.gear_next, gearValue(p.id, level + 1, imperial)) else "",
                     price, art(Art.gear(p.id)), level = level to Gear.MAX,
                     buy = { container.scope.launch { report(context, container.explorer.buyGear(p.id)) } },
                 )
@@ -641,7 +642,7 @@ private fun craftName(id: String): String = stringResource(
 
 @Composable
 private fun craftText(id: String): String = when (id) {
-    "star" -> stringResource(R.string.craft_star_text, Workshop.STAR_M.toInt())
+    "star" -> stringResource(R.string.craft_star_text, app.fogwalk.ui.near(Workshop.STAR_M))
     "compass" -> stringResource(R.string.craft_compass_text, (Workshop.COMPASS_M / 1000).toInt())
     else -> stringResource(R.string.craft_key_text)
 }
@@ -678,13 +679,13 @@ private fun ActiveTreasure(data: GameData) {
 private fun gearEffect(id: String, lvl: Int): String {
     val g = mapOf(id to lvl)
     return when (id) {
-        "cloak" -> stringResource(R.string.gear_cloak_text, Gear.revealM(g).toInt())
-        "senses" -> stringResource(R.string.gear_senses_text, Gear.senseM(g).toInt())
+        "cloak" -> stringResource(R.string.gear_cloak_text, app.fogwalk.ui.near(Gear.revealM(g)))
+        "senses" -> stringResource(R.string.gear_senses_text, app.fogwalk.ui.near(Gear.senseM(g)))
         "satchel" -> stringResource(R.string.gear_satchel_text, (Gear.boostMs(g) / 60_000).toInt())
-        "hook" -> stringResource(R.string.gear_hook_text, Hook.range(g).toInt(), Hook.throws(g))
-        "altars" -> stringResource(R.string.gear_altars_text, Altars.sideM(g).toInt()) + "\n" +
+        "hook" -> stringResource(R.string.gear_hook_text, app.fogwalk.ui.near(Hook.range(g)), Hook.throws(g))
+        "altars" -> stringResource(R.string.gear_altars_text, app.fogwalk.ui.near(Altars.sideM(g))) + "\n" +
             if (Altars.gathers(g)) stringResource(R.string.gear_altars_gather) else stringResource(R.string.gear_altars_gather_from, Altars.GATHER_FROM)
-        else -> stringResource(R.string.gear_boots_text, Gear.openM(g).toInt(), Gear.shrineM(g).toInt())
+        else -> stringResource(R.string.gear_boots_text, app.fogwalk.ui.near(Gear.openM(g)), app.fogwalk.ui.near(Gear.shrineM(g)))
     }
 }
 

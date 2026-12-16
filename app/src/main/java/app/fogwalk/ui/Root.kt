@@ -345,7 +345,7 @@ private fun Celebrations(data: GameData) {
                 icon = badgeIcon(b), color = color, soft = soft,
                 eyebrow = stringResource(R.string.badge_unlocked),
                 title = c.badgeTitle(b.id),
-                text = c.badgeText(b) + if (fresh.size > 1) "\n" + stringResource(R.string.badge_more, fresh.size - 1) else "",
+                text = c.badgeText(b, app.fogwalk.ui.imperialUnits()) + if (fresh.size > 1) "\n" + stringResource(R.string.badge_more, fresh.size - 1) else "",
             ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + fresh.map { f -> f.id }) } } }
         }
         data.level > s.levelSeen -> CelebrateDialog(

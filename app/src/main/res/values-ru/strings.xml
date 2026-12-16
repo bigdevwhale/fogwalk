@@ -70,7 +70,7 @@
     <string name="beacon_waiting">Пробудятся с первыми шагами сегодня</string>
     <string name="beacon_no_fix">Нет GPS-фикса: телефон пока не знает, где вы. Попробуйте у окна.</string>
     <string name="beacon_done">Сегодня достигнуто. Завтра пробудятся новые</string>
-    <string name="beacon_hint">Подойдите на %1$d м: %2$s</string>
+    <string name="beacon_hint">Подойдите на %1$s: %2$s</string>
     <string name="beacon_reached">Святилище ваше!</string>
     <string name="shrines_of_day">Святилища дня</string>
     <string name="shrine_gold">Золотое святилище</string>
@@ -93,6 +93,9 @@
     <string name="shrine_chosen">Теперь пробудится только оно, другое по пути не займёте</string>
     <string name="altars_title">Алтари</string>
     <string name="altars_line">В суме: %1$d · поставлено: %2$d</string>
+    <string name="altars_reach">До последнего алтаря %1$s · до первого %2$s · сторона до %3$s</string>
+    <string name="altars_reach_one">До алтаря %1$s · сторона до %2$s</string>
+    <string name="altars_reach_no_fix">Нет GPS: расстояние до алтарей неизвестно · сторона до %1$s</string>
     <string name="altars_hint">Поставьте от %1$d алтарей вокруг места, куда не пройти, каждый не дальше %2$s от предыдущего, и замкните круг</string>
     <string name="altars_how">Как это работает?</string>
     <string name="altars_guide_t">Как работают алтари</string>
@@ -120,7 +123,7 @@
     <string name="race_pin_swap">Закрепить вместо побеждённого</string>
     <string name="cache_of">%1$s сундук</string>
     <string name="cache_unknown">Что-то мерцает в тумане</string>
-    <string name="cache_hint">подойдите на %1$d м, чтобы открыть</string>
+    <string name="cache_hint">подойдите на %1$s, чтобы открыть</string>
     <string name="oath_title">Клятва недели</string>
     <string name="oath_teaser">Дайте клятву на эту неделю</string>
     <string name="oath_teaser_text">Поставьте золото на цель. Сдержите клятву — и золото вернётся вместе с реликвией</string>
@@ -141,13 +144,13 @@
     <string name="oath_settled">Клятва этой недели исполнена. Новую можно дать в понедельник.</string>
     <string name="gear_title">Снаряжение странника</string>
     <string name="gear_cloak">Туманный плащ</string>
-    <string name="gear_cloak_text">Разгоняет туман на %1$d м вокруг</string>
+    <string name="gear_cloak_text">Разгоняет туман на %1$s вокруг</string>
     <string name="gear_senses">Чутьё охотника</string>
-    <string name="gear_senses_text">Сундуки мерцают сквозь туман за %1$d м</string>
+    <string name="gear_senses_text">Сундуки мерцают сквозь туман за %1$s</string>
     <string name="gear_satchel">Котомка алхимика</string>
     <string name="gear_satchel_text">Факел и камень прозрения действуют %1$d мин</string>
     <string name="gear_boots">Сапоги-скороходы</string>
-    <string name="gear_boots_text">Сундуки открываются за %1$d м, святилище за %2$d м</string>
+    <string name="gear_boots_text">Сундуки открываются за %1$s, святилище за %2$s</string>
     <string name="gear_level">уровень %1$d из %2$d</string>
     <string name="gear_next">на следующем уровне: %1$s</string>
     <string name="gear_max">освоено полностью</string>
@@ -277,7 +280,7 @@
     <string name="style_use">Нажмите, чтобы выбрать</string>
     <string name="boosts">Зелья и обереги</string>
     <string name="lantern">Факел</string>
-    <string name="lantern_text">%1$d мин прожигает тропу шире: радиус %2$d м вместо %3$d м</string>
+    <string name="lantern_text">%1$d мин прожигает тропу шире: радиус %2$s вместо %3$s</string>
     <string name="radar">Камень прозрения</string>
     <string name="radar_text">%1$d мин показывает, где лежат все сундуки. Сквозь туман виден сундук, но не его ценность</string>
     <string name="shield">Оберег серии</string>
@@ -454,7 +457,7 @@
         <item quantity="other">Крюк-кошка подтянет сундук к вам. В день — %3$d броска. Чем дальше сундук, тем дороже: сейчас %1$d золота, у вас %2$d.</item>
     </plurals>
     <string name="gear_hook">Крюк-кошка</string>
-    <string name="gear_hook_text">Дотягивается до сундуков на %1$d м дальше. Бросков в день: %2$d</string>
+    <string name="gear_hook_text">Дотягивается до сундуков на %1$s дальше. Бросков в день: %2$d</string>
     <string name="gear_hook_more">+1 бросок в день</string>
     <string name="altar_buy">Алтарь</string>
     <string name="altar_buy_text">Из алтарей складывают круг, чтобы снять туман там, куда не пройти. В суме: %1$d</string>
@@ -587,10 +590,10 @@
     <string name="pal_gift_got">+%1$d золота, +%2$d опыта</string>
     <string name="pal_token_hint">Золотой жетон ни с кем не дружит. Спутник из Лавки становится другом в прогулках: считается каждый километр вместе, и у каждого друга свой дар.</string>
     <string name="pal_to_shop">К спутникам</string>
-    <string name="pal_perk_hedgehog">Чует сундуки: на %1$d м дальше</string>
+    <string name="pal_perk_hedgehog">Чует сундуки: на %1$s дальше</string>
     <string name="pal_perk_cat">Находит монетку в каждом углу: на %1$d%% больше золота в сундуках</string>
-    <string name="pal_perk_fox">Знает короткие пути: сундуки и святилище на %1$d м дальше</string>
-    <string name="pal_perk_owl">Видит в темноте: с 21:00 до 6:00 туман расходится на %1$d м шире</string>
+    <string name="pal_perk_fox">Знает короткие пути: сундуки и святилище на %1$s дальше</string>
+    <string name="pal_perk_owl">Видит в темноте: с 21:00 до 6:00 туман расходится на %1$s шире</string>
     <string name="pal_perk_elder">Бережёт огонь: факел и камень прозрения горят на %1$d мин дольше</string>
     <string name="pal_perk_granny">Печёт в дорогу: подарок дня на %1$d%% больше</string>
     <string name="pal_perk_none">Дар откроется на первом уровне дружбы</string>
@@ -701,7 +704,7 @@
     <string name="craft_have">В суме: %1$d</string>
     <string name="craft_cost">Стоит %1$d золота и %2$d осколков. У вас %3$d осколков</string>
     <string name="craft_star">Падающая звезда</string>
-    <string name="craft_star_text">Падает туда, куда вы укажете на земле, где стоите, и разгоняет туман на %1$d м вокруг. Открытые клетки идут в зачёт дня</string>
+    <string name="craft_star_text">Падает туда, куда вы укажете на земле, где стоите, и разгоняет туман на %1$s вокруг. Открытые клетки идут в зачёт дня</string>
     <string name="craft_compass">Компас искателя</string>
     <string name="craft_compass_text">Показывает ближайший эпический или легендарный сундук в пределах %1$d км. Сундук будет виден сквозь туман до конца недели</string>
     <string name="craft_key">Золотой ключ</string>
@@ -760,13 +763,13 @@
         <item quantity="other">ещё %1$d дня</item>
     </plurals>
     <string name="gear_altars">Печать хранителя алтарей</string>
-    <string name="gear_altars_text">Алтари ставятся до %1$d м друг от друга</string>
+    <string name="gear_altars_text">Алтари ставятся до %1$s друг от друга</string>
     <string name="gear_altars_gather">Замкнутый круг открывает и сундуки недели внутри него</string>
     <string name="gear_altars_gather_from">С %1$d-го уровня замкнутый круг открывает и сундуки внутри него</string>
     <string name="gear_altars_more">круг открывает сундуки внутри</string>
     <string name="expedition_drop_q">Свернуть экспедицию?</string>
     <string name="expedition_drop_text">Пройдено лагерей: %1$d из %2$d. Если свернуть, экспедиция закончится, а %3$d золота за неё не вернутся.</string>
-    <string name="star_aim_hint">Коснитесь карты там, куда упадёт звезда: в любом месте земли «%1$s», где вы стоите. Она разгонит туман на %2$d м вокруг</string>
+    <string name="star_aim_hint">Коснитесь карты там, куда упадёт звезда: в любом месте земли «%1$s», где вы стоите. Она разгонит туман на %2$s вокруг</string>
     <string name="star_aim_out">Звезда падает только на ту землю, где вы стоите: «%1$s», она обведена золотом</string>
     <string name="star_drop">Сбросить звезду</string>
     <string name="monument_move">Перенести сюда</string>

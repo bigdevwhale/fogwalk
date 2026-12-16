@@ -380,13 +380,13 @@ object ContentRu : Content {
         else -> "Туманы"
     }
 
-    override fun badgeText(b: Badge): String {
+    override fun badgeText(b: Badge, imperial: Imperial?): String {
         val g = b.goal.toLong()
         val n = String.format(java.util.Locale.forLanguageTag("ru"), "%,d", g)
         val i = g.toInt()
         return when (b.group) {
-            "km" -> "Пройдите всего $n км"
-            "area" -> "Нанесите на карту ${Content.km2(b.goal).replace('.', ',')} км² королевства"
+            "km" -> "Пройдите всего ${imperial?.far?.invoke(b.goal * 1000) ?: "$n км"}"
+            "area" -> "Нанесите на карту ${imperial?.area?.invoke(b.goal * 1_000_000) ?: (Content.km2(b.goal).replace('.', ',') + " км²")} королевства"
             "cells" -> "Откройте $n ${plural(i, "клетку", "клетки", "клеток")}"
             "cache" -> if (g == 1L) "Откройте первый сундук" else "Откройте $n ${plural(i, "сундук", "сундука", "сундуков")}"
             "rare" -> if (g == 1L) "Откройте редкий сундук" else "Откройте $n редких сундуков или лучше"
@@ -408,7 +408,7 @@ object ContentRu : Content {
             "weekly" -> if (g == 1L) "Выполните великий квест недели" else "Выполните $n великих квестов"
             "days" -> "Выходите в путь $n разных ${plural(i, "день", "дня", "дней")}"
             "bigday" -> "Откройте $n клеток за один день"
-            "longday" -> "Пройдите $n км за один день"
+            "longday" -> "Пройдите ${imperial?.far?.invoke(b.goal * 1000) ?: "$n км"} за один день"
             "night" -> "Откройте $n клеток после 22:00"
             "dawn" -> "Откройте $n клеток до 7:00"
             "level" -> "Достигните $n уровня"
@@ -448,16 +448,16 @@ object ContentRu : Content {
         else -> "Серая дымка пограничья"
     }
 
-    override fun quest(q: Quest): String = when (q.goal) {
+    override fun quest(q: Quest, imperial: Imperial?): String = when (q.goal) {
         Goal.CELLS -> "Откройте ${q.target} ${plural(q.target, "новую клетку", "новые клетки", "новых клеток")}"
-        Goal.METERS -> "Пройдите ${km(q.target)} км"
+        Goal.METERS -> "Пройдите ${imperial?.far?.invoke(q.target.toDouble()) ?: (km(q.target) + " км")}"
         Goal.CACHES -> if (q.target == 1) "Откройте сундук" else "Откройте ${q.target} ${plural(q.target, "сундук", "сундука", "сундуков")}"
         Goal.RARE -> "Откройте редкий сундук или лучше"
         Goal.BEACON -> "Дойдите до одного из святилищ дня"
     }
 
-    override fun oath(o: app.fogwalk.domain.Oath): String = when (o.goal) {
-        app.fogwalk.domain.OathGoal.METERS -> "Пройти ${km(o.target)} км до воскресенья"
+    override fun oath(o: app.fogwalk.domain.Oath, imperial: Imperial?): String = when (o.goal) {
+        app.fogwalk.domain.OathGoal.METERS -> "Пройти ${imperial?.far?.invoke(o.target.toDouble()) ?: (km(o.target) + " км")} до воскресенья"
         app.fogwalk.domain.OathGoal.CELLS -> "Открыть ${o.target} ${plural(o.target, "новую клетку", "новые клетки", "новых клеток")} до воскресенья"
         app.fogwalk.domain.OathGoal.CHESTS -> if (o.target == 1) "Открыть сундук до воскресенья" else "Открыть ${o.target} ${plural(o.target, "сундук", "сундука", "сундуков")} до воскресенья"
         app.fogwalk.domain.OathGoal.SHRINES -> if (o.target == 1) "Дойти до святилища до воскресенья" else "Дойти до ${o.target} святилищ до воскресенья"

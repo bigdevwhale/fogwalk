@@ -49,7 +49,7 @@ import app.fogwalk.ui.components.ConfirmDialog
 import app.fogwalk.ui.components.PrimaryButton
 import app.fogwalk.ui.components.UCard
 import app.fogwalk.ui.content
-import app.fogwalk.ui.distance
+import app.fogwalk.ui.distanceOf
 import app.fogwalk.ui.map.CoinIcon
 import app.fogwalk.ui.theme.U
 import app.fogwalk.ui.theme.UType
@@ -90,7 +90,7 @@ private fun Sworn(o: Oath, data: GameData, imperial: Boolean) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(c.oath(o), style = UType.Strong.copy(fontSize = 15.sp))
+                Text(c.oath(o, app.fogwalk.ui.imperialUnits()), style = UType.Strong.copy(fontSize = 15.sp))
                 Text(stringResource(R.string.oath_staked, o.stake, levelName(o.level)), style = UType.Small)
             }
             if (done) {
@@ -108,7 +108,7 @@ private fun Sworn(o: Oath, data: GameData, imperial: Boolean) {
         Bar((progress / o.target).toFloat(), color = U.c.rose, track = U.c.roseSoft)
         Spacer(Modifier.height(4.dp))
         Text(
-            (if (o.goal == OathGoal.METERS) "${distance(progress, imperial)} / ${distance(o.target.toDouble(), imperial)}"
+            (if (o.goal == OathGoal.METERS) distanceOf(progress, o.target.toDouble(), imperial)
             else "${progress.toInt()} / ${o.target}") +
                 if (o.week == data.week) " · " + stringResource(R.string.days_left, Oaths.daysLeft(data.today)) else "",
             style = UType.Small,
@@ -129,7 +129,7 @@ private fun Kept(o: Oath, find: Find) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(c.oath(o), style = UType.Strong.copy(fontSize = 15.sp))
+                Text(c.oath(o, app.fogwalk.ui.imperialUnits()), style = UType.Strong.copy(fontSize = 15.sp))
                 Text(stringResource(R.string.oath_staked, o.stake, levelName(o.level)), style = UType.Small)
             }
             Spacer(Modifier.width(8.dp))
@@ -200,7 +200,7 @@ private fun OfferPicker(data: GameData, onSworn: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(levelName(o.level).uppercase(), style = UType.Eyebrow.copy(color = if (on) U.c.rose else U.c.faint))
-                        Text(c.oath(o), style = UType.Strong.copy(fontSize = 15.sp))
+                        Text(c.oath(o, app.fogwalk.ui.imperialUnits()), style = UType.Strong.copy(fontSize = 15.sp))
                     }
                 }
             }
@@ -235,7 +235,7 @@ private fun OfferPicker(data: GameData, onSworn: () -> Unit) {
         val short = stringResource(R.string.not_enough)
         ConfirmDialog(
             title = stringResource(R.string.oath_swear_title),
-            text = stringResource(R.string.oath_swear_text, c.oath(chosen), stake),
+            text = stringResource(R.string.oath_swear_text, c.oath(chosen, app.fogwalk.ui.imperialUnits()), stake),
             confirm = stringResource(R.string.oath_swear),
             onConfirm = {
                 onSworn()

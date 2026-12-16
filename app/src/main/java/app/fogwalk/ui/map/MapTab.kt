@@ -186,9 +186,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         onPauseOrDispose { container.feed.release() }
     }
 
-    var follow by remember { mutableStateOf(true) }
+    val kept = Camera.kept
+    var follow by remember { mutableStateOf(kept?.follow ?: true) }
     /** The map's turn, degrees; 0 is north up (#37). */
-    var turned by remember { mutableStateOf(0f) }
+    var turned by remember { mutableStateOf(kept?.turned ?: 0f) }
     var pick by remember { mutableStateOf<Pick?>(null) }
     val toasts = remember { mutableStateListOf<Toast>() }
     // A falling star from the bag, aimed by a tap anywhere in the land the walker stands in (#132).
@@ -227,7 +228,12 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             overlays.add(TwistRotation(this))
             overlays.add(overlay)
             val start = live.fix
-            if (start != null) {
+            if (kept != null) {
+                // Back from the shop or the quests: the map as it was left, not reset to the walker, north up (#140, #154).
+                controller.setZoom(kept.zoom)
+                controller.setCenter(GeoPoint(kept.lat, kept.lon))
+                mapOrientation = kept.turned
+            } else if (start != null) {
                 controller.setZoom(17.0)
                 controller.setCenter(GeoPoint(start.lat, start.lon))
             } else controller.setZoom(3.0)
@@ -258,6 +264,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         lifecycle.addObserver(obs)
         onDispose {
             lifecycle.removeObserver(obs)
+            if (mapView.width > 0) {
+                val c = mapView.mapCenter
+                Camera.kept = Camera(mapView.zoomLevelDouble, c.latitude, c.longitude, mapView.mapOrientation, follow)
+            }
             mapView.onPause()
             mapView.onDetach()
         }
@@ -314,7 +324,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
 
     // Follow the walker; the first real fix also zooms in from the world view.
     val fix = live.fix
-    var centered by remember { mutableStateOf(false) }
+    var centered by remember { mutableStateOf(kept != null) }
     LaunchedEffect(fix?.lat, fix?.lon, follow) {
         if (fix == null) return@LaunchedEffect
         // Wait for the first layout: before it osmdroid ignores where it is asked to look.
@@ -658,9 +668,9 @@ private fun PickCard(p: Pick, data: GameData, imperial: Boolean, race: RaceView?
             )
             Spacer(Modifier.height(2.dp))
             val hint = when (p) {
-                is Pick.OfCache -> stringResource(R.string.cache_hint, app.fogwalk.domain.Bonds.openM(data.settings).toInt())
+                is Pick.OfCache -> stringResource(R.string.cache_hint, app.fogwalk.ui.near(app.fogwalk.domain.Bonds.openM(data.settings)))
                 is Pick.OfShrine -> when {
-                    !data.todayRow.beacon -> stringResource(R.string.beacon_hint, app.fogwalk.domain.Bonds.shrineM(data.settings).toInt(), shrineGives(context, p.kind))
+                    !data.todayRow.beacon -> stringResource(R.string.beacon_hint, app.fogwalk.ui.near(app.fogwalk.domain.Bonds.shrineM(data.settings)), shrineGives(context, p.kind))
                     shrines?.chosen == p.kind -> stringResource(R.string.beacon_done)
                     else -> stringResource(R.string.shrine_others)
                 }
@@ -733,7 +743,7 @@ private fun StarAim(data: GameData, land: Long?, at: Pair<Double, Double>?, ok: 
                     when {
                         land == null -> stringResource(R.string.star_no_fix)
                         !ok -> stringResource(R.string.star_aim_out, c.sectorName(land))
-                        else -> stringResource(R.string.star_aim_hint, c.sectorName(land), app.fogwalk.domain.Workshop.STAR_M.toInt())
+                        else -> stringResource(R.string.star_aim_hint, c.sectorName(land), app.fogwalk.ui.near(app.fogwalk.domain.Workshop.STAR_M))
                     },
                     style = UType.Muted,
                 )
@@ -1155,6 +1165,16 @@ private fun treasureLine(t: app.fogwalk.domain.TreasureMap, fix: app.fogwalk.exp
     }
 }
 
+/**
+ * Where the map looked when its tab was left: the tab's map is built anew on return, and the walker's zoom and
+ * turn went with the old one (#140, #154). Kept while the app lives; a fresh start opens at the walker again.
+ */
+private class Camera(val zoom: Double, val lat: Double, val lon: Double, val turned: Float, val follow: Boolean) {
+    companion object {
+        var kept: Camera? = null
+    }
+}
+
 /** What the walker is after: a treasure, a rumoured chest, a race, the altars and the day's shrines. */
 @Composable
 private fun ventures(
@@ -1239,7 +1259,7 @@ private fun ventures(
             focus = go, onClick = go, onClose = { context.container.explorer.cancelRace() },
         )
     }
-    if (s.altars > 0 || s.ring.isNotEmpty()) list += altars(data, imperial, onFocus)
+    if (s.altars > 0 || s.ring.isNotEmpty()) list += altars(data, fix, imperial, onFocus)
     // The shrines: the one set out for, or else the nearest; its opened line brings up the shrine's own card.
     val sd = s.shrines.takeIf { it.day == data.today }
     val reached = data.todayRow.beacon
@@ -1273,7 +1293,7 @@ private fun ventures(
 
 /** The altars from azure shrines: set them around a place that cannot be walked, then close the ring. */
 @Composable
-private fun altars(data: GameData, imperial: Boolean, onFocus: (Double, Double) -> Unit): Venture {
+private fun altars(data: GameData, fix: app.fogwalk.explore.Fix?, imperial: Boolean, onFocus: (Double, Double) -> Unit): Venture {
     val context = LocalContext.current
     val container = context.container
     val s = data.settings
@@ -1283,7 +1303,7 @@ private fun altars(data: GameData, imperial: Boolean, onFocus: (Double, Double) 
     return Venture(
         "altars", Icons.Rounded.ChangeHistory, azure, azure.copy(alpha = 0.18f), stringResource(R.string.altars_title),
         if (s.ring.isEmpty()) stringResource(R.string.altars_hint, Altars.MIN, side)
-        else stringResource(R.string.altars_line, s.altars, s.ring.size),
+        else stringResource(R.string.altars_line, s.altars, s.ring.size) + "\n" + ringReach(s.ring, fix, side, imperial),
         if (s.ring.isEmpty()) "×${s.altars}" else "${s.ring.size} / ${maxOf(Altars.MIN, s.ring.size)}",
         focus = first?.let { { onFocus(it.first, it.second) } },
         onClick = first?.let { { onFocus(it.first, it.second) } },
@@ -1324,6 +1344,21 @@ private fun altars(data: GameData, imperial: Boolean, onFocus: (Double, Double) 
             Chip(stringResource(R.string.altars_how), U.c.surface2) { guide = true }
         }
     }
+}
+
+/**
+ * How far the walker stands from the ends of the ring: the next altar may stand no further than a side from
+ * the last one, and the ring closes back to the first. Without these the walker had to measure it in another map.
+ */
+@Composable
+private fun ringReach(ring: List<Pair<Double, Double>>, fix: app.fogwalk.explore.Fix?, side: String, imperial: Boolean): String {
+    if (fix == null) return stringResource(R.string.altars_reach_no_fix, side)
+    val first = ring.first()
+    val last = ring.last()
+    val toLast = distance(Grid.distance(fix.lat, fix.lon, last.first, last.second), imperial)
+    if (ring.size == 1) return stringResource(R.string.altars_reach_one, toLast, side)
+    val toFirst = distance(Grid.distance(fix.lat, fix.lon, first.first, first.second), imperial)
+    return stringResource(R.string.altars_reach, toLast, toFirst, side)
 }
 
 /** A pursuit folded to its icon, a compass needle toward it and how far it is. */

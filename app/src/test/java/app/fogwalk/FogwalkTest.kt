@@ -567,9 +567,13 @@ class FogwalkTest {
         val placed = Beacons.place(20_000, 0, lat, lon, 5) { _, _ -> 0 }
         assertEquals(placed.map { it.kind }, cands.map { it.first })
         val near = cands.map { (_, cs) -> cs.first().let { (a, b) -> Grid.offset(a, b, 30.0, 0.0) } }.map { (a, b) -> listOf(a to b, (a + 0.001) to b) }
-        val moved = Beacons.onPaths(cands, near, { _, _ -> 0 }) { a, b, w -> app.fogwalk.explore.Paths.snap(a, b, w) }!!
+        val moved = Beacons.onPaths(placed, cands, near) { a, b, w -> app.fogwalk.explore.Paths.snap(a, b, w) }!!
         assertEquals(3, moved.size)
-        assertEquals(null, Beacons.onPaths(cands, emptyList(), { _, _ -> 0 }) { a, b, w -> app.fogwalk.explore.Paths.snap(a, b, w) })
+        assertEquals(null, Beacons.onPaths(placed, cands, emptyList()) { a, b, w -> app.fogwalk.explore.Paths.snap(a, b, w) })
+        // A path by where a shrine stands keeps it there, a step onto the path, never another place of its kind.
+        val by = placed.map { sh -> Grid.offset(sh.lat, sh.lon, 40.0, 90.0).let { (a, b) -> listOf((a - 0.001) to b, (a + 0.001) to b) } }
+        val stepped = Beacons.onPaths(placed, cands, near + by) { a, b, w -> app.fogwalk.explore.Paths.snap(a, b, w) }!!
+        placed.zip(stepped).forEach { (p, s) -> assertEquals(p.kind, s.kind); assertTrue(Grid.distance(p.lat, p.lon, s.lat, s.lon) < 60) }
     }
 
     @Test

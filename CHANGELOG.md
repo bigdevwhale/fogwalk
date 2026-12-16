@@ -8,6 +8,22 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.17.0] - 2026-12-16
+### Added
+- **How far the ring's ends are:** the altars' line on the map now says how far you stand from the last altar and from the first, next to the longest side allowed, so the next altar and the closing side can be judged without measuring in another map.
+### Fixed
+- **Shrines stay where they were shown (#155):** when OpenStreetMap answered late, a shrine already walked toward could jump to another part of town. Now it only steps onto the nearest path.
+- **The map keeps its zoom and turn (#154, #140):** coming back from the shop or the quests no longer resets the zoom or turns the map north up.
+- **"3.3 km / 3.3 km" but not done (#157):** the distance walked is rounded down, so a goal reads as reached only once it is.
+- **Miles everywhere (#149):** quest, oath and deed goals, gear, companions' gifts and the chest and shrine hints now follow the chosen units, in miles and feet.
+- **"Fully learnt" said once (#153)** in the card of a fully upgraded piece of gear.
+<!-- tg
+У алтарей теперь видно расстояние до первого и последнего алтаря: легко понять, где ставить следующий и можно ли замкнуть круг.
+Святилища больше не перепрыгивают в другой район после того, как вы их увидели.
+Карта не сбрасывает масштаб и поворот после Лавки и Квестов. Квест «3,3 / 3,3» больше не выглядит выполненным раньше времени.
+Мили теперь везде, где их выбрали; «освоено полностью» пишется один раз.
+-->
+
 ## [1.16.0] - 2026-12-11
 ### Added
 - **Sets of the months (#138):** twelve new relic sets, one for each month, from the Wolf Moon (a silver wolf, a wolf-moon pendant) to the Cold Moon (a nutcracker, a tree-top star). Their relics turn up only in their own month, three times as often then; whatever stays hidden waits a year. 144 relics in all.

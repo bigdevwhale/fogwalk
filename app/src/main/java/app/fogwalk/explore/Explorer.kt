@@ -582,7 +582,7 @@ class Explorer(
         val past = past(settings.now())
         val shrines = Beacons.place(day, 0, f.lat, f.lon, level, past) { la, lo -> fog.exploredAround(la, lo, 120.0) }
         settings.update { it.copy(shrines = ShrineDay(day, shrines), shrinesPast = past) }
-        ontoPaths(day, 0, f.lat, f.lon, level, shrines, past)
+        ontoPaths(day, 0, f.lat, f.lon, level, shrines)
     }
 
     /** Where shrines stood lately, the ones about to be replaced first. */
@@ -593,12 +593,12 @@ class Explorer(
      * Then, if OpenStreetMap answers, moves the shrines just set onto paths and out of factory yards (#21):
      * the day's first ones and those the scroll of wandering moved (#68) alike.
      */
-    private fun ontoPaths(day: Long, salt: Int, lat: Double, lon: Double, level: Int, placed: List<Shrine>, past: List<Pair<Double, Double>>) {
+    private fun ontoPaths(day: Long, salt: Int, lat: Double, lon: Double, level: Int, placed: List<Shrine>) {
         val cands = Beacons.candidates(day, salt, lat, lon, level)
         scope.launch {
             val ways = Paths.near(cands.flatMap { it.second }) ?: return@launch
             withContext(worker) {
-                val moved = Beacons.onPaths(cands, ways, { la, lo -> fog.exploredAround(la, lo, 120.0) }, past, day * 31 + salt * 7L) { la, lo, w -> Paths.snap(la, lo, w) }
+                val moved = Beacons.onPaths(placed, cands, ways) { la, lo, w -> Paths.snap(la, lo, w) }
                     ?: return@withContext
                 // Not once one has been reached, nor after one was chosen, nor on another day, nor after the
                 // scroll moved them again meanwhile.
@@ -653,7 +653,7 @@ class Explorer(
         val past = past(settings.now())
         val shrines = Beacons.place(day, read + 1, fix.lat, fix.lon, level, past) { a, b -> fog.exploredAround(a, b, 120.0) }
         settings.update { it.copy(shrines = ShrineDay(day, shrines), rerollDay = day, shrinesPast = past) }
-        ontoPaths(day, read + 1, fix.lat, fix.lon, level, shrines, past)
+        ontoPaths(day, read + 1, fix.lat, fix.lon, level, shrines)
         Bought.OK
     }
 

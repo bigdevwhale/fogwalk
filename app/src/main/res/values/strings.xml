@@ -62,7 +62,7 @@
     <string name="beacon_waiting">Awaken with your first steps today</string>
     <string name="beacon_no_fix">No GPS fix: the phone doesn\'t know where you are yet. Try near a window.</string>
     <string name="beacon_done">Reached today. New ones awaken tomorrow</string>
-    <string name="beacon_hint">Come within %1$d m: %2$s</string>
+    <string name="beacon_hint">Come within %1$s: %2$s</string>
     <string name="beacon_reached">The shrine is yours!</string>
     <string name="shrines_of_day">Shrines of the day</string>
     <string name="shrine_gold">Golden shrine</string>
@@ -85,6 +85,9 @@
     <string name="shrine_chosen">Only this one wakes now, so you won\'t take another by chance</string>
     <string name="altars_title">Altars</string>
     <string name="altars_line">%1$d in the satchel · %2$d set</string>
+    <string name="altars_reach">To the last altar %1$s · to the first %2$s · a side up to %3$s</string>
+    <string name="altars_reach_one">To the altar %1$s · a side up to %2$s</string>
+    <string name="altars_reach_no_fix">No GPS fix: distance to the altars unknown · a side up to %1$s</string>
     <string name="altars_hint">Set %1$d or more around a place you can\'t walk into, each within %2$s of the last, then close the ring</string>
     <string name="altars_how">How does it work?</string>
     <string name="altars_guide_t">How altars work</string>
@@ -112,7 +115,7 @@
     <string name="race_pin_swap">Keep the new route instead</string>
     <string name="cache_of">%1$s chest</string>
     <string name="cache_unknown">Something glimmers in the mist</string>
-    <string name="cache_hint">walk within %1$d m to open</string>
+    <string name="cache_hint">walk within %1$s to open</string>
     <string name="oath_title">Oath of the week</string>
     <string name="oath_teaser">Swear an oath for this week</string>
     <string name="oath_teaser_text">Stake gold on a goal. Keep it and it comes back with a relic</string>
@@ -133,13 +136,13 @@
     <string name="oath_settled">This week\'s oath is settled. A new one can be sworn on Monday.</string>
     <string name="gear_title">The wanderer\'s gear</string>
     <string name="gear_cloak">Mistcloak</string>
-    <string name="gear_cloak_text">Parts the mist %1$d m around you</string>
+    <string name="gear_cloak_text">Parts the mist %1$s around you</string>
     <string name="gear_senses">Hunter\'s senses</string>
-    <string name="gear_senses_text">Chests glimmer through the mist from %1$d m</string>
+    <string name="gear_senses_text">Chests glimmer through the mist from %1$s</string>
     <string name="gear_satchel">Alchemist\'s satchel</string>
     <string name="gear_satchel_text">Torch and seeing stone last %1$d min</string>
     <string name="gear_boots">Seven-league boots</string>
-    <string name="gear_boots_text">Chests open from %1$d m, the shrine from %2$d m</string>
+    <string name="gear_boots_text">Chests open from %1$s, the shrine from %2$s</string>
     <string name="gear_level">level %1$d of %2$d</string>
     <string name="gear_next">next level: %1$s</string>
     <string name="gear_max">mastered</string>
@@ -269,7 +272,7 @@
     <string name="style_use">Tap to use</string>
     <string name="boosts">Potions and charms</string>
     <string name="lantern">Torch</string>
-    <string name="lantern_text">Burns a wider path for %1$d min: %2$d m around you instead of %3$d m</string>
+    <string name="lantern_text">Burns a wider path for %1$d min: %2$s around you instead of %3$s</string>
     <string name="radar">Seeing stone</string>
     <string name="radar_text">Shows where every chest lies for %1$d min. Through the mist you see a chest, not its worth</string>
     <string name="shield">Ward of the streak</string>
@@ -444,7 +447,7 @@
         <item quantity="other">The hook pulls the chest in from where you stand, %3$d throws a day. It costs %1$d gold, the more the farther. You have %2$d.</item>
     </plurals>
     <string name="gear_hook">Grappling hook</string>
-    <string name="gear_hook_text">Reaches chests %1$d m farther, throws a day: %2$d</string>
+    <string name="gear_hook_text">Reaches chests %1$s farther, throws a day: %2$d</string>
     <string name="gear_hook_more">one more throw a day</string>
     <string name="altar_buy">Altar</string>
     <string name="altar_buy_text">For a ring that lifts the mist where you can\'t walk. In the satchel: %1$d</string>
@@ -573,10 +576,10 @@
     <string name="pal_gift_got">+%1$d gold, +%2$d XP</string>
     <string name="pal_token_hint">The gilt token befriends no one. A companion from the shop grows into a friend on walks: every kilometre together counts, and each friend brings a gift of its own.</string>
     <string name="pal_to_shop">To the companions</string>
-    <string name="pal_perk_hedgehog">Sniffs chests out: felt %1$d m farther</string>
+    <string name="pal_perk_hedgehog">Sniffs chests out: felt %1$s farther</string>
     <string name="pal_perk_cat">Finds a coin in every corner: %1$d%% more gold in chests</string>
-    <string name="pal_perk_fox">Knows the shortcuts: chests and the shrine reached %1$d m farther</string>
-    <string name="pal_perk_owl">Sees in the dark: from 21:00 to 6:00 the mist parts %1$d m wider</string>
+    <string name="pal_perk_fox">Knows the shortcuts: chests and the shrine reached %1$s farther</string>
+    <string name="pal_perk_owl">Sees in the dark: from 21:00 to 6:00 the mist parts %1$s wider</string>
     <string name="pal_perk_elder">Keeps the fire: the torch and the seeing stone burn %1$d min longer</string>
     <string name="pal_perk_granny">Bakes for the road: the day\'s present is %1$d%% bigger</string>
     <string name="pal_perk_none">The gift opens at the first level of friendship</string>
@@ -683,7 +686,7 @@
     <string name="craft_have">In the bag: %1$d</string>
     <string name="craft_cost">Costs %1$d gold and %2$d shards. You have %3$d shards</string>
     <string name="craft_star">Falling star</string>
-    <string name="craft_star_text">Falls where you choose in the land you stand in and clears the mist %1$d m around. The cells count toward the day</string>
+    <string name="craft_star_text">Falls where you choose in the land you stand in and clears the mist %1$s around. The cells count toward the day</string>
     <string name="craft_compass">Seeker\'s compass</string>
     <string name="craft_compass_text">Points to the nearest epic or legendary chest within %1$d km. The chest shows through the mist until the week ends</string>
     <string name="craft_key">Golden key</string>
@@ -738,13 +741,13 @@
         <item quantity="other">%1$d days left</item>
     </plurals>
     <string name="gear_altars">Altar-keeper\'s seal</string>
-    <string name="gear_altars_text">Altars stand up to %1$d m apart</string>
+    <string name="gear_altars_text">Altars stand up to %1$s apart</string>
     <string name="gear_altars_gather">A closed ring also opens the week\'s chests inside it</string>
     <string name="gear_altars_gather_from">From level %1$d a closed ring also opens the chests inside it</string>
     <string name="gear_altars_more">a ring opens the chests inside</string>
     <string name="expedition_drop_q">Turn back from the expedition?</string>
     <string name="expedition_drop_text">Camps reached: %1$d of %2$d. Turn back and the expedition ends; the %3$d gold paid for it doesn\'t come back.</string>
-    <string name="star_aim_hint">Tap the map where the star should fall: anywhere in %1$s, the land you stand in. It clears the mist %2$d m around</string>
+    <string name="star_aim_hint">Tap the map where the star should fall: anywhere in %1$s, the land you stand in. It clears the mist %2$s around</string>
     <string name="star_aim_out">The star falls only in the land you stand in: %1$s, outlined in gold</string>
     <string name="star_drop">Let it fall</string>
     <string name="monument_move">Move it here</string>

@@ -54,6 +54,7 @@ import app.fogwalk.ui.components.SoftButton
 import app.fogwalk.ui.components.UCard
 import app.fogwalk.ui.content
 import app.fogwalk.ui.distance
+import app.fogwalk.ui.distanceOf
 import app.fogwalk.ui.map.Sprites
 import app.fogwalk.ui.theme.U
 import app.fogwalk.ui.theme.UType
@@ -64,10 +65,10 @@ import kotlin.math.roundToInt
 /** What the companion's friendship gives at [level], in words; null for the token. */
 @Composable
 fun palPerk(id: String, level: Int): String? = when (id) {
-    "hedgehog" -> stringResource(R.string.pal_perk_hedgehog, (level * Bonds.HEDGEHOG_M).toInt())
+    "hedgehog" -> stringResource(R.string.pal_perk_hedgehog, app.fogwalk.ui.near(level * Bonds.HEDGEHOG_M))
     "cat" -> stringResource(R.string.pal_perk_cat, (level * Bonds.CAT_SHARE * 100).roundToInt())
-    "fox" -> stringResource(R.string.pal_perk_fox, (level * Bonds.FOX_M).toInt())
-    "owl" -> stringResource(R.string.pal_perk_owl, (level * Bonds.OWL_M).toInt())
+    "fox" -> stringResource(R.string.pal_perk_fox, app.fogwalk.ui.near(level * Bonds.FOX_M))
+    "owl" -> stringResource(R.string.pal_perk_owl, app.fogwalk.ui.near(level * Bonds.OWL_M))
     "elder" -> stringResource(R.string.pal_perk_elder, level * Bonds.ELDER_MIN)
     "granny" -> stringResource(R.string.pal_perk_granny, (level * Bonds.GRANNY_SHARE * 100).roundToInt())
     else -> null
@@ -155,7 +156,7 @@ fun PalCard(data: GameData, go: Go) {
                 Spacer(Modifier.height(8.dp))
                 Bar((data.todayRoadM / Bonds.GIFT_M).toFloat(), color = U.c.gold, track = U.c.goldSoft)
                 Spacer(Modifier.height(4.dp))
-                Text("${distance(data.todayRoadM.coerceAtMost(Bonds.GIFT_M), imperial)} / ${distance(Bonds.GIFT_M, imperial)}", style = UType.Small)
+                Text(distanceOf(data.todayRoadM, Bonds.GIFT_M, imperial), style = UType.Small)
             }
         }
     }
