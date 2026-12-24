@@ -1,6 +1,5 @@
 package app.fogwalk.ui.components
 
-import app.fogwalk.ui.GameIcon
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,8 +55,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.fogwalk.R
+import app.fogwalk.ui.GameIcon
 import app.fogwalk.ui.theme.Sans
 import app.fogwalk.ui.theme.U
 import app.fogwalk.ui.theme.UType
@@ -278,9 +280,14 @@ fun rememberNow(stepMs: Long = 1000): Long {
 
 @Composable
 fun UTextField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "", number: Boolean = false, minLines: Int = 1, suffix: String? = null) {
+    // The cursor starts after the words already there, not before them.
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+        value = if (field.text == value) field else field.copy(text = value),
+        onValueChange = {
+            field = it
+            if (it.text != value) onChange(it.text)
+        },
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder, color = U.c.faint) },
         minLines = minLines,

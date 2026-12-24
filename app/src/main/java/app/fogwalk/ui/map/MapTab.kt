@@ -191,6 +191,9 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     /** The map's turn, degrees; 0 is north up (#37). */
     var turned by remember { mutableStateOf(kept?.turned ?: 0f) }
     var pick by remember { mutableStateOf<Pick?>(null) }
+    // The walker's own marks (#128): the one whose card is open, and the one being written.
+    var markId by remember { mutableStateOf<Long?>(null) }
+    var marking by remember { mutableStateOf<app.fogwalk.domain.Mark?>(null) }
     val toasts = remember { mutableStateListOf<Toast>() }
     // A falling star from the bag, aimed by a tap anywhere in the land the walker stands in (#132).
     val aiming by go.starAim.collectAsStateWithLifecycle()
@@ -206,9 +209,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
     val overlay = remember {
         WorldOverlay(
             container.fog, density,
-            onPick = { pick = it },
+            onPick = { pick = it; markId = null },
+            onMark = { pick = null; markId = it.id },
             onAim = { la, lo -> aimAt = la to lo },
-            onLongPress = if (BuildConfig.DEBUG) { lat, lon -> explorer.simulateTo(lat, lon) } else null,
+            onLongPress = { lat, lon -> marking = app.fogwalk.domain.Mark(System.currentTimeMillis(), lat, lon) },
             sprite = Sprites(context.applicationContext)::get,
         )
     }
@@ -312,7 +316,10 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
         expedition = s.expedition,
         aiming = aiming, aim = aimAt.takeIf { aiming }, aimOk = aimOk, aimM = app.fogwalk.domain.Workshop.STAR_M,
         warn = U.c.danger.toArgb(),
+        // The one being written stands on the map at once.
+        marks = marking?.let { m -> s.marks.filter { it.id != m.id } + m } ?: s.marks,
     )
+    marking?.let { m -> MarkDialog(m, isNew = s.marks.none { it.id == m.id }, onChange = { marking = it }) { marking = null } }
     LaunchedEffect(Unit) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
@@ -417,6 +424,11 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             }
         }
     }
+    // The torch burnt out while the map is open (#75); with the phone in a pocket the walk's service says it.
+    val torchText = stringResource(R.string.torch_out)
+    LaunchedEffect(s.lanternUntil) {
+        if (app.fogwalk.notify.Alarms.awaitTorch(s.lanternUntil) && container.visible) toasts += Toast(System.nanoTime(), Icons.Rounded.Lightbulb, torchText, flame)
+    }
     LaunchedEffect(toasts.size) {
         if (toasts.isEmpty()) return@LaunchedEffect
         delay(3500)
@@ -482,6 +494,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
                 StarAim(data, aimLand, aimAt, aimOk) { go.starAim.value = false }
                 return@Column
             }
+            s.marks.firstOrNull { it.id == markId }?.let { m -> MarkCard(m, live.fix, imperial, onEdit = { marking = m }) { markId = null } }
             pick?.let { p -> PickCard(p, data, imperial, raceView) { pick = null } }
             Text(
                 stringResource(R.string.osm_credit), style = UType.Small.copy(fontSize = 10.sp, color = U.c.muted),
@@ -494,6 +507,7 @@ fun MapTab(data: GameData, go: Go, focus: MutableStateFlow<MapFocus?>) {
             }, onShrine = { sh ->
                 follow = false
                 pick = Pick.OfShrine(sh.kind)
+                markId = null
                 if (mapView.zoomLevelDouble < 15) mapView.controller.setZoom(15.5)
                 mapView.controller.animateTo(GeoPoint(sh.lat, sh.lon))
             }, onAllow = {
@@ -696,7 +710,12 @@ private fun PickCard(p: Pick, data: GameData, imperial: Boolean, race: RaceView?
                     onClose()
                 }
             }
+            if (p is Pick.OfLand) {
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.mark_how), style = UType.Small)
+            }
             if (p is Pick.OfCache && meters != null) HookLine(p.cache, meters, data)
+            if (p is Pick.OfCache) KeyLine(data)
             // A chest behind a fence or on a building site can go off the map till Monday (#46).
             // What going off the map means is said in the card, not in a toast that clips it to a line (#92).
             if (p is Pick.OfCache) {
@@ -722,6 +741,107 @@ private fun PickCard(p: Pick, data: GameData, imperial: Boolean, race: RaceView?
         }
         GameIcon(Icons.Rounded.Close, stringResource(R.string.close), Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onClose), tint = U.c.faint)
     }
+}
+
+/** One of the walker's own marks (#128): its words, how far it is, and what to do with it. */
+@Composable
+private fun MarkCard(m: app.fogwalk.domain.Mark, at: app.fogwalk.explore.Fix?, imperial: Boolean, onEdit: () -> Unit, onClose: () -> Unit) {
+    val container = LocalContext.current.container
+    val fix = at?.takeIf { it.time > 0 }
+    var dropping by remember(m.id) { mutableStateOf(false) }
+    if (dropping) ConfirmDialog(
+        title = stringResource(R.string.mark_delete_q), text = m.words.ifEmpty { stringResource(R.string.mark_title) },
+        confirm = stringResource(R.string.walk_delete), danger = true,
+        onConfirm = { container.explorer.dropMark(m.id) }, onDismiss = { dropping = false },
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).frame(elevation = 8.dp).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(markColor(m.color)).border(1.5.dp, U.c.gilt, CircleShape))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(m.words.ifEmpty { stringResource(R.string.mark_title) }, style = UType.Strong)
+            if (fix != null) Text(distance(Grid.distance(fix.lat, fix.lon, m.lat, m.lon), imperial), style = UType.Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(stringResource(R.string.mark_edit), U.c.accentSoft, onClick = onEdit)
+                Chip(stringResource(R.string.walk_delete), U.c.surface2, U.c.danger) { dropping = true }
+            }
+        }
+        GameIcon(Icons.Rounded.Close, stringResource(R.string.close), Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onClose), tint = U.c.faint)
+    }
+}
+
+private fun markColor(i: Int) = Color(WorldOverlay.MARKS[Math.floorMod(i, WorldOverlay.MARKS.size)])
+
+/** Writes a mark's words and picks its colour. */
+@Composable
+private fun MarkDialog(m: app.fogwalk.domain.Mark, isNew: Boolean, onChange: (app.fogwalk.domain.Mark) -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val container = context.container
+    val full = stringResource(R.string.mark_full, app.fogwalk.domain.Marks.MAX)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        // A touch beside it must not lose the words.
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
+        containerColor = U.c.bg,
+        title = { Text(stringResource(if (isNew) R.string.mark_new else R.string.mark_title), style = UType.Strong.copy(fontSize = 19.sp)) },
+        text = {
+            Column {
+                UTextField(
+                    m.words, { onChange(m.copy(words = it.replace('\n', ' ').take(app.fogwalk.domain.Marks.WORDS_MAX))) },
+                    placeholder = stringResource(R.string.mark_hint), minLines = 2,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(app.fogwalk.domain.Marks.COLORS) { i ->
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(markColor(i))
+                                .border(if (i == m.color) 3.dp else 1.dp, if (i == m.color) U.c.ink else U.c.line, CircleShape)
+                                .clickable { onChange(m.copy(color = i)) },
+                        )
+                    }
+                }
+                // Debug builds: walk there without leaving the chair.
+                if (BuildConfig.DEBUG && isNew) {
+                    Spacer(Modifier.height(12.dp))
+                    Chip("Debug: walk here", U.c.surface2) { container.explorer.simulateTo(m.lat, m.lon); onDone() }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                val done = m.copy(words = m.words.trim())
+                container.scope.launch {
+                    if (!container.explorer.putMark(done)) withContext(Dispatchers.Main) { android.widget.Toast.makeText(context, full, android.widget.Toast.LENGTH_LONG).show() }
+                }
+                onDone()
+            }) { Text(stringResource(R.string.save), color = U.c.accent, style = UType.Button) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDone) { Text(stringResource(R.string.cancel), color = U.c.muted, style = UType.Button) }
+        },
+    )
+}
+
+/** A golden key for the next chest, turned from a chest's card instead of the workshop (#146). */
+@Composable
+private fun KeyLine(data: GameData) {
+    val context = LocalContext.current
+    val keys = data.settings.bag["key"] ?: 0
+    val luck = data.settings.luck
+    if (luck <= 0 && keys <= 0) return
+    Spacer(Modifier.height(8.dp))
+    if (luck > 0) Text(pluralStringResource(R.plurals.luck_on, luck, luck), style = UType.Small.copy(color = U.c.gold))
+    else Chip(stringResource(R.string.key_turn, keys), U.c.goldSoft) {
+        context.container.scope.launch { app.fogwalk.ui.treasury.useCrafted(context, "key") }
+    }
+}
+
+/** Whether the "weak GPS" words are folded to a line (#91); kept while the app lives, as the signal comes and goes. */
+private object WeakNotice {
+    var folded by mutableStateOf(false)
 }
 
 /** The falling star being aimed (#132): where it would fall, and the word to let it. */
@@ -1017,7 +1137,7 @@ private fun BottomPanel(
         val fold: (Boolean) -> Unit = { v -> container.scope.launch { container.settings.update { it.copy(panelFolded = v) } } }
         // Folded to one line, so the bottom of the map shows (#121); the walk can still be started and stopped.
         if (s.panelFolded) {
-            FoldedPanel(s.walking, live.walk, imperial, onUnfold = { fold(false) })
+            FoldedPanel(s.walking, live.walk, imperial, weak = s.walking && live.weak, onUnfold = { fold(false) })
             return@Column
         }
         Box(
@@ -1054,12 +1174,24 @@ private fun BottomPanel(
         } else if (s.walking && live.weak) {
             // The dot still moves on a cell tower's guess, but the walk doesn't count: say so before the walker finds out (#82).
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().clip(U.RSm).background(U.c.flameSoft).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // A tap folds it to a line, so it doesn't cover the map all the way (#91).
+            val small = WeakNotice.folded
+            Row(
+                Modifier.fillMaxWidth().clip(U.RSm).background(U.c.flameSoft).clickable { WeakNotice.folded = !small }
+                    .padding(horizontal = 10.dp, vertical = if (small) 5.dp else 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 GameIcon(Icons.Rounded.GpsOff, null, Modifier.size(18.dp), tint = U.c.flame)
                 Spacer(Modifier.width(8.dp))
+                val off = distance((fix?.accuracy ?: 0f).toDouble(), imperial)
                 Text(
-                    stringResource(R.string.weak_gps, distance((fix?.accuracy ?: 0f).toDouble(), imperial)),
-                    style = UType.Muted.copy(color = U.c.ink),
+                    stringResource(if (small) R.string.weak_gps_short else R.string.weak_gps, off),
+                    style = UType.Muted.copy(color = U.c.ink), modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                GameIcon(
+                    if (small) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    stringResource(if (small) R.string.panel_unfold else R.string.panel_fold), Modifier.size(20.dp), tint = U.c.muted,
                 )
             }
         }
@@ -1100,7 +1232,7 @@ private fun BottomPanel(
 
 /** The bottom panel folded down (#121): a line to open it again, the walk's figures, and its start or stop. */
 @Composable
-private fun FoldedPanel(walking: Boolean, walk: app.fogwalk.data.Walk?, imperial: Boolean, onUnfold: () -> Unit) {
+private fun FoldedPanel(walking: Boolean, walk: app.fogwalk.data.Walk?, imperial: Boolean, weak: Boolean, onUnfold: () -> Unit) {
     val context = LocalContext.current
     Row(
         Modifier.fillMaxWidth().clip(U.RSm).clickable(onClickLabel = stringResource(R.string.panel_unfold), onClick = onUnfold),
@@ -1108,6 +1240,10 @@ private fun FoldedPanel(walking: Boolean, walk: app.fogwalk.data.Walk?, imperial
     ) {
         GameIcon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.panel_unfold), Modifier.size(24.dp), tint = U.c.muted)
         Spacer(Modifier.width(8.dp))
+        if (weak) {
+            GameIcon(Icons.Rounded.GpsOff, stringResource(R.string.weak_gps_title), Modifier.size(18.dp), tint = U.c.flame)
+            Spacer(Modifier.width(6.dp))
+        }
         val now = rememberNow(1000)
         val w = walk?.takeIf { walking && now - it.end < 20 * 60_000L }
         Text(

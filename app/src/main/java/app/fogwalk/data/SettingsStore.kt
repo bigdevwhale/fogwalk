@@ -103,6 +103,10 @@ data class Settings(
     val expedition: app.fogwalk.domain.Expedition? = null,
     /** The map's bottom panel folded down to a line, so the bottom of the map shows (#121). */
     val panelFolded: Boolean = false,
+    /** The screen stays on while a walk is under way (#123). */
+    val keepScreen: Boolean = false,
+    /** The walker's own marks on the map, oldest first (#128). */
+    val marks: List<app.fogwalk.domain.Mark> = emptyList(),
 ) {
     fun look(kind: app.fogwalk.domain.Looks.Kind): String = app.fogwalk.domain.Looks.chosen(looks, kind)
 }
@@ -158,6 +162,8 @@ class SettingsStore(context: Context) {
         compass = this[COMPASS]?.let { app.fogwalk.domain.Rumor.decode(it) },
         expedition = this[EXPEDITION]?.let { app.fogwalk.domain.Expedition.decode(it) },
         panelFolded = this[PANEL_FOLDED] ?: false,
+        keepScreen = this[KEEP_SCREEN] ?: false,
+        marks = app.fogwalk.domain.Marks.decode(this[MARKS] ?: emptySet()),
     )
 
     suspend fun now(): Settings = settings.first()
@@ -210,6 +216,8 @@ class SettingsStore(context: Context) {
             it[COMPASS] = s.compass?.encode().orEmpty()
             it[EXPEDITION] = s.expedition?.encode().orEmpty()
             it[PANEL_FOLDED] = s.panelFolded
+            it[KEEP_SCREEN] = s.keepScreen
+            it[MARKS] = s.marks.map { m -> m.encode() }.toSet()
         }
     }
 
@@ -259,5 +267,7 @@ class SettingsStore(context: Context) {
         val COMPASS = stringPreferencesKey("compass")
         val EXPEDITION = stringPreferencesKey("expedition")
         val PANEL_FOLDED = booleanPreferencesKey("panel_folded")
+        val KEEP_SCREEN = booleanPreferencesKey("keep_screen")
+        val MARKS = stringSetPreferencesKey("marks")
     }
 }

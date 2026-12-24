@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The compass as a plain silhouette for themed icons (#167): the system keeps only its opacity and paints it one
+     colour, so the full-colour icon came out as a solid disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:pathData="M54,54m-25.5,0a25.5,25.5 0,1 1,51 0a25.5,25.5 0,1 1,-51 0" />
+    <!-- The long points, with a hole at the heart -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M54,33 L58.2,49.8 L75,54 L58.2,58.2 L54,75 L49.8,58.2 L33,54 L49.8,49.8 Z M54,54m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0" />
+    <!-- The short points, set apart from the long ones -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M64.5,43.5 L62.6,49.2 L58.8,45.4 Z M64.5,64.5 L58.8,62.6 L62.6,58.8 Z M43.5,64.5 L45.4,58.8 L49.2,62.6 Z M43.5,43.5 L49.2,45.4 L45.4,49.2 Z" />
+</vector>

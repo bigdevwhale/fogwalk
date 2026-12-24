@@ -451,7 +451,7 @@
     <string name="gear_hook_more">one more throw a day</string>
     <string name="altar_buy">Altar</string>
     <string name="altar_buy_text">For a ring that lifts the mist where you can\'t walk. In the satchel: %1$d</string>
-    <string name="altar_buy_week">This week: %1$d of %2$d bought, each next one twice as dear</string>
+    <string name="altar_buy_week">This week: %1$d of %2$d bought, each next one twice as dear. The price resets on Monday</string>
     <string name="altar_buy_sold">This week\'s altars are sold. More on Monday</string>
     <string name="cache_dismiss">Can\'t get there: remove</string>
     <string name="cache_dismissed">If a fence, a building site or water is in the way, the chest can go off the map until Monday. Walk up to it anyway and it still opens</string>
@@ -781,4 +781,31 @@
     <string name="holiday_night_take">Open the night’s gift</string>
     <string name="holiday_night_taken">The night’s gift is yours. Happy New Year!</string>
     <string name="holiday_night_missed">31 December fell short of %1$s, so the night’s gift was missed. The gifts of the lights you lit can still be taken.</string>
+    <string name="torch_out">The torch has burnt out</string>
+    <string name="torch_out_text">The mist parts as usual again. A new torch waits in the shop.</string>
+    <string name="set_keep_screen">Keep the screen on</string>
+    <string name="set_keep_screen_text">During a walk, while Fogwalk is open. Uses more battery</string>
+    <string name="chest_key">Turn a golden key: ×2 (have %1$d)</string>
+    <string name="chest_keyed">The golden key gave double</string>
+    <string name="key_turn">Turn a golden key for the next chest (have %1$d)</string>
+    <plurals name="plus_shards">
+        <item quantity="one">+%1$d shard</item>
+        <item quantity="other">+%1$d shards</item>
+    </plurals>
+    <string name="deed_gives">Reward: %1$d gold and %2$d XP</string>
+    <string name="deeds_old_title">Gold for old deeds</string>
+    <string name="deeds_old_text">Deeds now bring gold and experience. For those you did before, %1$d in all: %2$d gold.</string>
+    <string name="levels_old_text">Round levels now bring gifts too. For yours: %1$d gold, %2$d shards, and a legendary relic if you have passed level 50.</string>
+    <string name="level_gift">Gift of level %1$d: %2$d gold and %3$d shards.</string>
+    <string name="level_gift_great">Gift of level %1$d: %2$d gold, %3$d shards and a legendary relic.</string>
+    <string name="level_relic">A relic for the level</string>
+    <string name="mark_new">New mark</string>
+    <string name="mark_title">Mark</string>
+    <string name="mark_hint">What is here?</string>
+    <string name="mark_edit">Edit</string>
+    <string name="mark_delete_q">Delete this mark?</string>
+    <string name="mark_full">There is room for %1$d marks. Delete one to set another</string>
+    <string name="mark_how">Hold a finger on the map to set your own mark</string>
+    <string name="weak_gps_short">Weak GPS (±%1$s)</string>
+    <string name="weak_gps_title">Weak GPS</string>
 </resources>

@@ -43,6 +43,7 @@ object Alarms {
     private const val ID_REMIND = 2
     private const val ID_NEAR = 3
     private const val ID_BEACON = 4
+    private const val ID_TORCH = 5
 
     fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
@@ -169,6 +170,22 @@ object Alarms {
             is GameEvent.Camp -> notify(context, ID_BEACON, context.getString(R.string.expedition_title), context.getString(R.string.expedition_camp, e.index, e.of, e.xp), "map")
             else -> Unit
         }
+    }
+
+    /** Waits until the torch lit until [until] is out; false when it is not burning at all. */
+    suspend fun awaitTorch(until: Long): Boolean {
+        if (until <= System.currentTimeMillis()) return false
+        while (true) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0) return true
+            kotlinx.coroutines.delay(left.coerceAtMost(10_000))
+        }
+    }
+
+    /** The torch is out (#75); on screen the map says so itself. */
+    fun torchOut(context: Context) {
+        if (context.container.visible) return
+        notify(context, ID_TORCH, context.getString(R.string.torch_out), context.getString(R.string.torch_out_text), "treasury")
     }
 
     private fun open(context: Context, code: Int, route: String) = PendingIntent.getActivity(

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,10 +68,11 @@ import kotlin.math.sin
 
 /**
  * A cache being opened: the chest shakes, bursts open with light, and shows what it held. [copies] is how
- * many of its relic had been found with this one, for the stars.
+ * many of its relic had been found with this one, for the stars. With golden keys in the bag ([keys]) one may be
+ * turned in it here (#119), unless it gave double already ([keyed]).
  */
 @Composable
-fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "confetti", onDismiss: () -> Unit) {
+fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "confetti", keys: Int = 0, keyed: Boolean = false, onKey: () -> Unit = {}, onDismiss: () -> Unit) {
     val rarity = Rarity.entries[find.rarity]
     val color = rarityColor(rarity).first
     val c = content()
@@ -101,6 +103,7 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "co
                 val (eyebrow, title) = when {
                     find.key.startsWith("t:") -> stringResource(R.string.treasure_found) to stringResource(R.string.treasure_one)
                     find.key.startsWith("x:") -> stringResource(R.string.expedition_goal_reached) to stringResource(R.string.expedition_title)
+                    find.key.startsWith("lv:") -> stringResource(R.string.level_n, find.key.substringAfter(':').toIntOrNull() ?: 0) to stringResource(R.string.level_relic)
                     find.key.startsWith("o:") -> stringResource(R.string.oath_kept) to stringResource(R.string.oath_title)
                     find.key.startsWith("st:") || find.key.startsWith("rf:") -> stringResource(R.string.road_title) to stringResource(R.string.road_relic)
                     else -> stringResource(R.string.cache_opened) to stringResource(R.string.cache_of, c.rarity(rarity))
@@ -124,6 +127,10 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "co
                             if (find.coins != 0 && find.xp != 0) Spacer(Modifier.width(8.dp))
                             if (find.xp != 0) Reward(stringResource(R.string.plus_xp, find.xp), U.c.accent, U.c.accentSoft)
                         }
+                        if (keyed) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(stringResource(R.string.chest_keyed), style = UType.Small.copy(color = U.c.gold))
+                        }
                         if (relic != null) {
                             val (rc, rs) = rarityColor(relic.rarity)
                             Spacer(Modifier.height(18.dp))
@@ -146,6 +153,11 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "co
                                     }
                                     Text(label.uppercase(), style = UType.Eyebrow.copy(color = if (find.duplicate && star == Relics.stars(copies - 1)) U.c.faint else rc))
                                     Text(c.relicName(relic.id), style = UType.Strong)
+                                    // What a relic found again leaves for the workshop (#161).
+                                    if (find.duplicate) {
+                                        val n = app.fogwalk.domain.Shards.per(relic.rarity)
+                                        Text(pluralStringResource(R.plurals.plus_shards, n, n), style = UType.Strong.copy(fontSize = 14.sp, color = U.c.violet))
+                                    }
                                     Text(c.relicLore(relic.id), style = UType.Muted)
                                 }
                             }
@@ -156,6 +168,10 @@ fun ChestDialog(find: Find, owned: Set<String>, copies: Int, burst: String = "co
                             )
                         }
                         Spacer(Modifier.height(20.dp))
+                        if (keys > 0 && !keyed && find.key.startsWith("c:")) {
+                            PrimaryButton(stringResource(R.string.chest_key, keys), onKey, Modifier.fillMaxWidth(), color = U.c.gold)
+                            Spacer(Modifier.height(8.dp))
+                        }
                         PrimaryButton(stringResource(R.string.take), onDismiss, Modifier.fillMaxWidth(), color = color)
                     }
                 }

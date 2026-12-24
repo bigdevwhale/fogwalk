@@ -209,6 +209,10 @@ interface FogDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertFind(f: Find): Long
 
+    /** Twice the gold and experience of a find not yet taken: the golden key turned in its lock (#119). */
+    @Query("UPDATE finds SET coins = coins * 2, xp = xp * 2 WHERE `key` = :key AND seen = 0")
+    suspend fun doubleFind(key: String): Int
+
     @Query("UPDATE finds SET seen = 1 WHERE `key` = :key")
     suspend fun markSeen(key: String)
 

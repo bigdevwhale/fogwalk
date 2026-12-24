@@ -110,6 +110,8 @@ class Scene(
     val aimM: Double = 0.0,
     /** The colour of a spot the star may not fall on. */
     val warn: Int = 0xFFC0533A.toInt(),
+    /** The walker's own marks (#128). */
+    val marks: List<app.fogwalk.domain.Mark> = emptyList(),
 )
 
 /**
@@ -125,6 +127,8 @@ class WorldOverlay(
     private val onLongPress: ((Double, Double) -> Unit)?,
     /** A tap while a falling star is aimed: where it should fall. */
     private val onAim: (Double, Double) -> Unit = { _, _ -> },
+    /** A tap on one of the walker's own marks. */
+    private val onMark: (app.fogwalk.domain.Mark) -> Unit = {},
     /** The painted figures by name (a companion or a monument tier), null when there is none. */
     private val sprite: (String) -> Bitmap? = { null },
 ) : Overlay() {
@@ -175,6 +179,7 @@ class WorldOverlay(
 
     /** Markers drawn this frame, for taps. */
     private val hits = ArrayList<Pair<Pick, FloatArray>>()
+    private val markHits = ArrayList<Pair<app.fogwalk.domain.Mark, FloatArray>>()
 
     private fun sx(lon: Double) = (ax * Grid.mx(lon) + bx).toFloat()
     private fun sy(lat: Double) = (ay * Grid.my(lat) + by).toFloat()
@@ -214,7 +219,53 @@ class WorldOverlay(
         drawAim(c, s, t)
         drawCaches(c, s, mx0, mx1, my0, my1, t)
         drawShrines(c, s, t)
+        drawMarks(c, s, w, h)
         drawWalker(c, s)
+    }
+
+    /** The walker's own marks (#128): pins standing upright, their words under them once the map is near enough. */
+    private fun drawMarks(c: Canvas, s: Scene, w: Int, h: Int) {
+        markHits.clear()
+        val d = density
+        // Room for a turned map's corners and for the words beside a pin just off the screen.
+        val m = max(w, h) / 2f
+        for (k in s.marks) {
+            val x = sx(k.lon)
+            val y = sy(k.lat)
+            if (x < -m || y < -m || x > w + m || y > h + m) continue
+            c.save()
+            c.rotate(-turn, x, y)
+            val r = 9 * d
+            val cy = y - 22 * d
+            path.reset()
+            path.moveTo(x, y)
+            path.lineTo(x - r * 0.88f, cy + r * 0.48f)
+            path.arcTo(RectF(x - r, cy - r, x + r, cy + r), 151f, 238f)
+            path.close()
+            fill.shader = null
+            fill.color = 0x40000000
+            c.drawOval(RectF(x - 5 * d, y - 2 * d, x + 5 * d, y + 2 * d), fill)
+            fill.color = MARKS[Math.floorMod(k.color, MARKS.size)]
+            c.drawPath(path, fill)
+            stroke.color = 0xFF4A3420.toInt()
+            stroke.strokeWidth = 1.6f * d
+            c.drawPath(path, stroke)
+            fill.color = 0xFFFFF6E0.toInt()
+            c.drawCircle(x, cy, 3.4f * d, fill)
+            if (k.words.isNotEmpty() && metersPx(k.lat) * 1000 > 60 * d) {
+                val label = if (k.words.length > 22) k.words.take(21).trimEnd() + "…" else k.words
+                text.textSize = 11 * d
+                val half = text.measureText(label) / 2 + 6 * d
+                fill.color = 0xE6FFF6E0.toInt()
+                c.drawRoundRect(RectF(x - half, y + 4 * d, x + half, y + 20 * d), 8 * d, 8 * d, fill)
+                text.color = 0xFF4A3420.toInt()
+                c.drawText(label, x, y + 15.8f * d, text)
+            }
+            c.restore()
+            // The finger aims at the pin's head, which stands above its foot on the screen, not on the turned map.
+            val a = Math.toRadians(turn.toDouble())
+            markHits += k to floatArrayOf(x - (18 * d * sin(a)).toFloat(), y - (18 * d * kotlin.math.cos(a)).toFloat())
+        }
     }
 
     /**
@@ -993,6 +1044,12 @@ class WorldOverlay(
         }
         val hit = hits.minByOrNull { (_, p) -> (p[0] - ex) * (p[0] - ex) + (p[1] - ey) * (p[1] - ey) }
             ?.takeIf { (_, p) -> (p[0] - ex) * (p[0] - ex) + (p[1] - ey) * (p[1] - ey) <= r * r }
+        fun far(p: FloatArray) = (p[0] - ex) * (p[0] - ex) + (p[1] - ey) * (p[1] - ey)
+        val mark = markHits.minByOrNull { (_, p) -> far(p) }?.takeIf { (_, p) -> far(p) <= r * r && (hit == null || far(p) < far(hit.second)) }
+        if (mark != null) {
+            onMark(mark.first)
+            return true
+        }
         if (hit != null) {
             onPick(hit.first)
             return true
@@ -1010,6 +1067,7 @@ class WorldOverlay(
 
     override fun onLongPress(e: MotionEvent, mapView: MapView): Boolean {
         val cb = onLongPress ?: return false
+        if (scene?.aiming == true) return false
         val p = mapView.projection.fromPixels(e.x.toInt(), e.y.toInt())
         cb(p.latitude, p.longitude)
         return true
@@ -1025,6 +1083,8 @@ class WorldOverlay(
         /** A chest of unknown worth: bands of weathered iron. */
         const val UNKNOWN = 0xFF8E8A84.toInt()
         const val AZURE = 0xFF7FB8FF.toInt()
+        /** The colours of the walker's own marks, by [app.fogwalk.domain.Mark.color]. */
+        val MARKS = intArrayOf(0xFFC8402E.toInt(), 0xFFE0A030.toInt(), 0xFF3E8E5A.toInt(), 0xFF3F7FBF.toInt(), 0xFF8658B0.toInt())
 
         fun shrineColor(kind: ShrineKind): Int = when (kind) {
             ShrineKind.GOLD -> 0xFFF0B83C.toInt()

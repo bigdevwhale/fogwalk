@@ -16,6 +16,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -57,6 +60,12 @@ class ExploreService : Service() {
                 while (true) {
                     delay(10_000)
                     Alarms.updateWalk(this@ExploreService, c.explorer.live.value)
+                }
+            }
+            // The torch burning out on the way (#75). Checked by the clock: a long delay stands still while the phone sleeps.
+            scope.launch {
+                c.settings.settings.map { it.lanternUntil }.distinctUntilChanged().collectLatest { until ->
+                    if (Alarms.awaitTorch(until)) Alarms.torchOut(this@ExploreService)
                 }
             }
             scope.launch {

@@ -69,6 +69,9 @@ object Workshop {
 
     fun craftRef(id: String, at: Long, shards: Int) = Shards.tag("craft:$id:$at", -shards)
 
+    /** Notes that chest [key] gave double already, by a key turned before or in its own lock. */
+    fun keyedRef(key: String) = "keyed:$key"
+
     fun useRef(id: String, at: Long) = "use:$id:$at"
 
     /** The chest the compass points to: the nearest epic or legendary one not opened, else the nearest rare. */

@@ -8,6 +8,31 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 All notable changes to Fogwalk. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.18.0] - 2026-12-24
+### Added
+- **Your own marks on the map (#128, #104):** hold a finger on the map to set one, with a few words and a colour. A tap shows how far it is. Up to 200, and they ride along in a backup.
+- **Deeds give gold and experience (#168),** more for each higher tier. Deeds done before bring 10 gold each, once.
+- **Gifts for round levels (#165):** every tenth level brings 200 gold and 10 shards, every fiftieth 1000 gold, 25 shards and a legendary relic. Levels already passed count.
+- **A golden key right in the chest (#119, #146):** turn one in the window of a chest just opened, or from a chest's card on the map for the next one.
+- **Keep the screen on (#123)** during a walk, a switch in the settings.
+- **The torch says when it burns out (#75).**
+- **Shards shown in the chest (#161)** for a relic found again.
+### Changed
+- **The weak GPS notice folds to a line (#91)** with a tap.
+### Fixed
+- **Themed icon (#167):** the compass shows as a silhouette instead of a solid disc.
+- **A walk no longer breaks in two on its own (#152, #162):** positions that arrived close together could be handled out of turn, and one of them began a new walk in the middle of the way. The line on the map also survives the app being closed or killed during a walk.
+- **Days on the road (#158)** in the chronicle count days walked on known streets too, as the streak does; they show in the palest green.
+- **No window flashing at start (#163):** a station of the Great Road claimed long ago no longer shows for a moment when the app opens.
+- **The altar's price says when it resets (#166):** on Monday, with the new week.
+- **Editing words starts at their end:** the cursor in a mark's or a monument's words no longer jumps before the first letter.
+<!-- tg
+Свои метки: задержите палец на карте. Деяния дают золото и опыт, каждый десятый уровень приносит подарок, прежние тоже засчитаны.
+Золотой ключ поворачивается прямо в открытом сундуке, там же видны осколки. Есть «Не гасить экран» и уведомление о догоревшем факеле.
+Путь больше не обрывается сам посреди прогулки, а линия на карте не пропадает.
+«Дни в пути» считают и знакомые улицы, при запуске не мелькает окно станции.
+-->
+
 ## [1.17.0] - 2026-12-16
 ### Added
 - **How far the ring's ends are:** the altars' line on the map now says how far you stand from the last altar and from the first, next to the longest side allowed, so the next altar and the closing side can be judged without measuring in another map.

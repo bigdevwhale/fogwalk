@@ -25,6 +25,22 @@ object Levels {
 
     /** Sparks for reaching [level]. */
     fun reward(level: Int): Int = 40 + level * 10
+
+    /** Every tenth level brings a gift on top of its gold, every fiftieth a great one, with a legendary relic (#165). */
+    const val GIFT_EVERY = 10
+    const val GREAT_EVERY = 50
+
+    data class Gift(val coins: Int, val shards: Int, val relic: Boolean)
+
+    fun gift(level: Int): Gift? = when {
+        level <= 0 || level % GIFT_EVERY != 0 -> null
+        level % GREAT_EVERY == 0 -> Gift(1000, 25, true)
+        else -> Gift(200, 10, false)
+    }
+
+    /** The ledger's key of [level]'s gift, its shards in it, and the find's key of its relic. */
+    fun giftRef(level: Int, g: Gift) = Shards.tag("lvlg:$level", g.shards)
+    fun relicRef(level: Int) = "lv:$level"
 }
 
 /** A day keeps the streak alive with any of these. */
@@ -35,6 +51,9 @@ object Streaks {
     const val STEPS = 2000
 
     fun active(d: Day?): Boolean = d != null && (d.cells >= CELLS || d.meters >= METERS || d.steps >= STEPS || d.beacon)
+
+    /** A day on the road: new ground, or a walk along known streets that kept the streak without any (#158). */
+    fun walked(d: Day): Boolean = d.cells > 0 || active(d)
 
     data class Streak(val current: Int, val best: Int, val todayDone: Boolean)
 
@@ -131,6 +150,11 @@ data class Facts(
 data class Badge(val id: String, val group: String, val tier: Int, val goal: Double, val value: (Facts) -> Double) {
     fun unlocked(f: Facts) = value(f) >= goal
     fun share(f: Facts) = (value(f) / goal).coerceIn(0.0, 1.0)
+
+    /** What the deed gives (#168): more for each higher tier of its ladder. */
+    val coins get() = 20 + 5 * tier
+    val xp get() = 30 + 10 * tier
+    val ref get() = "deed:$id"
 }
 
 /** The book of deeds: a ladder of tiers per kind of feat, about two hundred and ten in all. */
@@ -186,6 +210,15 @@ object Badges {
     )
 
     val all: List<Badge> = groups.flatMap { gr -> gr.goals.mapIndexed { i, goal -> Badge("${gr.id}_${i + 1}", gr.id, i, goal, gr.value) } }
+
+    /**
+     * Gold for each deed done before deeds gave anything (#168), without experience: an old walker has well over
+     * a hundred of them, and their full rewards at once would buy out the shop and jump several levels.
+     */
+    const val OLD_COINS = 10
+    /** Notes in [app.fogwalk.data.Settings.seenBadges]: the old deeds were paid, and the walker was told. */
+    const val OLD_PAID = "deeds:paid"
+    const val OLD_TOLD = "deeds:told"
 
     fun unlocked(f: Facts): List<Badge> = all.filter { it.unlocked(f) }
 }

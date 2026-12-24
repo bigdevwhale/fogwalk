@@ -60,6 +60,7 @@ import app.fogwalk.domain.Arms
 import app.fogwalk.domain.Badge
 import app.fogwalk.domain.Badges
 import app.fogwalk.domain.Sectors
+import app.fogwalk.domain.Streaks
 import app.fogwalk.geo.Grid
 import app.fogwalk.ui.GameData
 import app.fogwalk.ui.Go
@@ -298,11 +299,11 @@ private fun SectorBar(share: Double) {
     }
 }
 
-/** Sixteen weeks of new ground, a square per day, darker for more. */
+/** Sixteen weeks of new ground, a square per day, darker for more; palest for a day walked on known ground only. */
 @Composable
 private fun Heatmap(data: GameData) {
     val weeks = 16
-    val byDay = remember(data.days) { data.days.associate { it.day to it.cells } }
+    val byDay = remember(data.days) { data.days.filter { Streaks.walked(it) }.associate { it.day to it.cells } }
     val max = (byDay.values.maxOrNull() ?: 0).coerceAtLeast(1)
     val monday = data.today - Math.floorMod(data.today + 3, 7L)
     val first = monday - (weeks - 1) * 7
@@ -315,17 +316,17 @@ private fun Heatmap(data: GameData) {
         for (w in 0 until weeks) for (d in 0 until 7) {
             val day = first + w * 7 + d
             if (day > data.today) continue
-            val v = byDay[day] ?: 0
-            val k = if (v == 0) 0f else (0.25f + 0.75f * sqrt(v.toFloat() / max))
+            val v = byDay[day]
+            val k = if (v == null) 0f else (0.25f + 0.75f * sqrt(v.toFloat() / max))
             val tl = Offset(w * cell + gap / 2, d * cell + gap / 2)
             val sz = Size(cell - gap, cell - gap)
-            drawRoundRect(if (v == 0) empty else color.copy(alpha = k), tl, sz, CornerRadius(cell * 0.2f))
+            drawRoundRect(if (v == null) empty else color.copy(alpha = k), tl, sz, CornerRadius(cell * 0.2f))
             if (day == data.today) drawRoundRect(todayRing, tl, sz, CornerRadius(cell * 0.2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
         }
     }
     Spacer(Modifier.height(8.dp))
     Text(
-        stringResource(R.string.activity_note, data.days.count { it.cells > 0 }),
+        stringResource(R.string.activity_note, byDay.size),
         style = UType.Small,
     )
 }

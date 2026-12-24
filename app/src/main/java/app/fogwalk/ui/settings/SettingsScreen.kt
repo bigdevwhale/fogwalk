@@ -159,6 +159,10 @@ fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
                     Toggle(settings.nearbyAlerts) { v -> update { it.copy(nearbyAlerts = v) } }
                 }
                 Rule()
+                Line(Icons.Rounded.LightMode, stringResource(R.string.set_keep_screen), stringResource(R.string.set_keep_screen_text)) {
+                    Toggle(settings.keepScreen) { v -> update { it.copy(keepScreen = v) } }
+                }
+                Rule()
                 Line(Icons.Rounded.Bedtime, stringResource(R.string.autostart_title), stringResource(R.string.autostart_text), onClick = {
                     context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 }) { Chevron() }

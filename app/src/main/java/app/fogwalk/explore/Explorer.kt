@@ -79,6 +79,19 @@ object Dot {
     }
 }
 
+/** When a walk goes on and when the next one begins. */
+object Journey {
+    /** A pause this long ends a walk. */
+    const val GAP_MS = 20 * 60_000L
+
+    /**
+     * True if a fix at [at] belongs to the walk that ended at [end]. A fix a little older than the walk's end still
+     * does: the phone sets its clock back by a second now and then. One far older means the end was stamped by a
+     * clock that ran ahead, and nothing more is written into such a walk.
+     */
+    fun goesOn(end: Long, at: Long): Boolean = at - end <= GAP_MS && end - at <= Skew.SLACK_MS
+}
+
 /** A position from GPS (or the debug walker). */
 data class Fix(
     val lat: Double,
@@ -165,6 +178,14 @@ class Explorer(
         val row = dao.day(day) ?: Day(day)
         f(row)?.let { if (it != row) dao.upsertDay(it) }
     }
+
+    /**
+     * One fix, or one batch of steps, at a time, in the order they came. The worker alone doesn't see to that: it
+     * runs others while one waits for the database. A fix could then find the walk already ended by a later one
+     * and begin a new walk in the middle of the way, and steps wrote back a walk read before its last metres
+     * (#152, #162). Everything that changes [walk] holds this.
+     */
+    private val turn = Mutex()
     private val ready = CompletableDeferred<Unit>()
 
     private val _live = MutableStateFlow(Live())
@@ -203,6 +224,11 @@ class Explorer(
             fog.changed()
             mendClock()
             walk = dao.lastWalk()
+            // A walk still under way when the app was closed or killed keeps its line on the map (#162).
+            walk?.takeIf { Journey.goesOn(it.end, System.currentTimeMillis()) }?.let { w ->
+                val way = Races.clean(dao.waypoints(w.id), { it.lat }, { it.lon }, { it.at }).map { it.lat to it.lon }
+                _live.update { it.copy(walk = w, trail = way.takeLast(4000)) }
+            }
             dao.finds().forEach { if (it.relic.isNotEmpty()) found(it.relic) }
             val ledger = dao.ledger()
             monuments = Monuments.levels(ledger)
@@ -224,6 +250,7 @@ class Explorer(
             }
             ready.complete(Unit)
             upkeep(today())
+            payOldDeeds()
         }
     }
 
@@ -232,7 +259,7 @@ class Explorer(
     fun submit(fix: Fix) {
         scope.launch(worker) {
             ready.await()
-            process(fix)
+            turn.withLock { process(fix) }
         }
     }
 
@@ -422,13 +449,12 @@ class Explorer(
                 )
             }
             var w = walk
-            // A walk that seems to end after this fix was stamped by a clock that ran ahead: never write into it.
-            if (w == null || f.time - w.end > WALK_GAP_MS || f.time < w.end) {
+            if (w == null || !Journey.goesOn(w.end, f.time)) {
                 w = Walk(start = f.time, end = f.time, lat = step.lat, lon = step.lon)
                 w = w.copy(id = dao.insertWalk(w))
                 _live.update { it.copy(trail = emptyList()) }
             }
-            w = w.copy(end = f.time, meters = w.meters + moved, cells = w.cells + fresh.size, caches = w.caches + foundHere)
+            w = w.copy(end = max(w.end, f.time), meters = w.meters + moved, cells = w.cells + fresh.size, caches = w.caches + foundHere)
             dao.upsertWalk(w)
             walk = w
             if (splitWalk) {
@@ -482,11 +508,13 @@ class Explorer(
             val dao = db.dao()
             val day = Instant.ofEpochMilli(at).atZone(zone()).toLocalDate().toEpochDay()
             editDay(day) { it.copy(steps = it.steps + n) }
-            val w = walk?.takeIf { at - it.end <= WALK_GAP_MS } ?: return@launch
-            val next = w.copy(steps = w.steps + n)
-            dao.upsertWalk(next)
-            walk = next
-            _live.update { it.copy(walk = next) }
+            turn.withLock {
+                val w = walk?.takeIf { at - it.end <= Journey.GAP_MS } ?: return@launch
+                val next = w.copy(steps = w.steps + n)
+                dao.upsertWalk(next)
+                walk = next
+                _live.update { it.copy(walk = next) }
+            }
         }
     }
 
@@ -509,17 +537,17 @@ class Explorer(
             val n = min(total, MAX_DAY_STEPS).toInt()
             editDay(day) { if (n > it.steps) it.copy(steps = n) else null }
         }
-        for ((id, total) in walks) {
+        for ((id, total) in walks) turn.withLock {
             val n = min(total, MAX_DAY_STEPS).toInt()
             val current = walk
             if (current?.id == id) {
-                if (n <= current.steps) continue
+                if (n <= current.steps) return@withLock
                 val next = current.copy(steps = n)
                 dao.upsertWalk(next)
                 walk = next
                 _live.update { it.copy(walk = next) }
             } else {
-                val w = dao.walks().firstOrNull { it.id == id } ?: continue
+                val w = dao.walks().firstOrNull { it.id == id } ?: return@withLock
                 if (n > w.steps) dao.upsertWalk(w.copy(steps = n))
             }
         }
@@ -539,7 +567,10 @@ class Explorer(
             coins = Bonds.chestCoins(s, loot.coins) * k, xp = loot.xp * k, lat = c.lat, lon = c.lon,
         )
         if (db.dao().insertFind(find) == -1L) return false
-        if (lucky) settings.update { it.copy(luck = (it.luck - 1).coerceAtLeast(0)) }
+        if (lucky) {
+            settings.update { it.copy(luck = (it.luck - 1).coerceAtLeast(0)) }
+            db.dao().grant(Entry(Workshop.keyedRef(c.key), at))
+        }
         if (c.key.startsWith("c:$openedWeek:")) opened += c.key
         loot.relic?.let { found(it.id) }
         _events.tryEmit(GameEvent.Opened(find))
@@ -775,6 +806,10 @@ class Explorer(
      */
     suspend fun refog(walkId: Long, from: Long, to: Long): Int = withContext(worker) {
         ready.await()
+        turn.withLock { mistBack(walkId, from, to) }
+    }
+
+    private suspend fun mistBack(walkId: Long, from: Long, to: Long): Int {
         val dao = db.dao()
         val ids = dao.cellsBetween(from, to)
         if (ids.isNotEmpty()) {
@@ -800,7 +835,7 @@ class Explorer(
         val dayNo = Instant.ofEpochMilli(from).atZone(zone()).toLocalDate().toEpochDay()
         editDay(dayNo) { d -> d.copy(cells = (d.cells - ids.size).coerceAtLeast(0), meters = (d.meters - meters).coerceAtLeast(0.0)) }
         if (ids.isNotEmpty()) fog.changed()
-        ids.size
+        return ids.size
     }
 
     /** Sets out for one of the day's shrines, so the others don't wake on the way; null lets any of them. */
@@ -1240,6 +1275,61 @@ class Explorer(
         Bought.OK
     }
 
+    /** Turns a golden key in the chest [key] that lies open and not yet taken (#119): it gives twice as much, once. */
+    suspend fun keyChest(key: String): Bought = withContext(worker) {
+        val dao = db.dao()
+        if (!key.startsWith("c:") || (settings.now().bag["key"] ?: 0) <= 0) return@withContext Bought.BUSY
+        if (dao.finds().none { it.key == key && !it.seen }) return@withContext Bought.BUSY
+        val now = System.currentTimeMillis()
+        if (dao.grant(Entry(Workshop.keyedRef(key), now)) == -1L) return@withContext Bought.LIMIT
+        if (dao.doubleFind(key) == 0) return@withContext Bought.BUSY
+        spend("key", now)
+        Bought.OK
+    }
+
+    /** Pays for [deeds] (#168), each once; called before they are noted as seen, so none is lost on the way. */
+    suspend fun claimDeeds(deeds: List<app.fogwalk.domain.Badge>) = withContext(worker) {
+        val now = System.currentTimeMillis()
+        for (b in deeds) db.dao().grant(Entry(b.ref, now, b.coins, b.xp))
+    }
+
+    /** The gifts of the round levels up to [level] (#165), each once. */
+    suspend fun claimLevels(level: Int) = withContext(worker) { giveLevels(level, System.currentTimeMillis()) }
+
+    private suspend fun giveLevels(level: Int, now: Long) {
+        for (l in Levels.GIFT_EVERY..level step Levels.GIFT_EVERY) {
+            val g = Levels.gift(l) ?: continue
+            db.dao().grant(Entry(Levels.giftRef(l, g), now, g.coins, 0))
+            if (g.relic) giveRelic(Levels.relicRef(l), Rarity.LEGENDARY, now, l * 7_907L + 5, 0, 0)
+        }
+    }
+
+    /** Once: a little gold for the deeds, and the gifts of the round levels, from before either gave anything. */
+    private suspend fun payOldDeeds() {
+        val s = settings.now()
+        val badges = app.fogwalk.domain.Badges
+        if (badges.OLD_PAID in s.seenBadges) return
+        val now = System.currentTimeMillis()
+        for (b in badges.all) if (b.id in s.seenBadges) db.dao().grant(Entry(b.ref, now, badges.OLD_COINS, 0))
+        giveLevels(s.levelSeen, now)
+        settings.update { it.copy(seenBadges = it.seenBadges + badges.OLD_PAID) }
+    }
+
+    /** Sets the walker's own [mark] on the map, or changes it; false when there is no room for another. */
+    suspend fun putMark(mark: app.fogwalk.domain.Mark): Boolean {
+        var ok = false
+        settings.update { s ->
+            val next = app.fogwalk.domain.Marks.put(s.marks, mark)
+            ok = next.any { it.id == mark.id }
+            s.copy(marks = next)
+        }
+        return ok
+    }
+
+    fun dropMark(id: Long) {
+        scope.launch { settings.update { s -> s.copy(marks = s.marks.filter { it.id != id }) } }
+    }
+
     /** Sets out on an expedition of [tier] from where the walker stands; its camps then move onto paths if they can. */
     suspend fun buyExpedition(tier: Int): Bought = withContext(worker) {
         if (settings.now().expedition != null) return@withContext Bought.BUSY
@@ -1346,7 +1436,6 @@ class Explorer(
         /** Faster than this (m/s, about 30 km/h) is a vehicle. */
         const val MAX_SPEED = 8.5
         const val FILL_STEP = 8.0
-        const val WALK_GAP_MS = 20 * 60_000L
         /** No day plausibly holds more steps; anything above is a glitch in some health app. */
         const val MAX_DAY_STEPS = 70_000L
         /** Worst accuracy, m, that may still place the day's shrine. */

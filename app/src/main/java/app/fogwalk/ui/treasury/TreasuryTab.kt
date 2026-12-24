@@ -614,7 +614,7 @@ fun ExpeditionDropDialog(x: app.fogwalk.domain.Expedition, onDismiss: () -> Unit
 }
 
 /** Uses one [id] from the bag, and says how it went. */
-private suspend fun useCrafted(context: android.content.Context, id: String) {
+internal suspend fun useCrafted(context: android.content.Context, id: String) {
     val explorer = context.container.explorer
     val b = when (id) {
         "compass" -> explorer.useCompass()

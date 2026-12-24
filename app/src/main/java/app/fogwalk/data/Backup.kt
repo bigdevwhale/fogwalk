@@ -47,7 +47,8 @@ object Backup {
             .put("sites", JSONArray(s.sites.map { (k, v) -> app.fogwalk.domain.Monuments.encode(k, v) }))
             .put("looks", JSONObject().apply { s.looks.forEach { (k, v) -> put(k, v) } })
             .put("bag", JSONObject().apply { s.bag.forEach { (k, v) -> put(k, v) } })
-            .put("luck", s.luck))
+            .put("luck", s.luck)
+            .put("marks", JSONArray(s.marks.map { it.encode() })))
         return o.toString()
     }
 
@@ -61,6 +62,7 @@ object Backup {
         val sites = kit.optJSONArray("sites")?.let { a -> (0 until a.length()).mapNotNull { app.fogwalk.domain.Monuments.decode(a.getString(it)) } }.orEmpty().toMap()
         val looks = kit.optJSONObject("looks")?.let { l -> l.keys().asSequence().associateWith { l.getString(it) } }.orEmpty()
         val bag = kit.optJSONObject("bag")?.let { b -> b.keys().asSequence().associateWith { b.getInt(it) } }.orEmpty()
+        val marks = kit.optJSONArray("marks")?.let { a -> (0 until a.length()).mapNotNull { app.fogwalk.domain.Mark.decode(a.getString(it)) } }.orEmpty()
         val fog = kit.optString("fog")
         val untouched = mine.fog == Settings().fog
         return mine.copy(
@@ -80,6 +82,7 @@ object Backup {
             } + mine.looks,
             bag = (mine.bag.keys + bag.keys).associateWith { maxOf(mine.bag[it] ?: 0, bag[it] ?: 0) },
             luck = maxOf(mine.luck, kit.optInt("luck")),
+            marks = (mine.marks + marks).distinctBy { it.id }.sortedBy { it.id },
             companion = kit.optString("companion").takeIf { pal ->
                 mine.companion == Settings().companion && pal.isNotEmpty() && app.fogwalk.domain.Companions.key(pal) in mine.owned + owned
             } ?: mine.companion,

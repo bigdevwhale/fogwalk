@@ -31,10 +31,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flare
+import app.fogwalk.domain.Badges
 import app.fogwalk.domain.ShrineKind
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Route
@@ -43,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,14 +129,14 @@ fun FogwalkRoot(openRoute: MutableStateFlow<String?>, settings: Settings) {
 
     val dao = container.db.dao()
     val days by dao.observeDays().collectAsStateWithLifecycle(initialValue = null)
-    val finds by dao.observeFinds().collectAsStateWithLifecycle(initialValue = emptyList())
-    val ledger by dao.observeLedger().collectAsStateWithLifecycle(initialValue = emptyList())
-    val walks by dao.observeWalks().collectAsStateWithLifecycle(initialValue = emptyList())
+    val finds by dao.observeFinds().collectAsStateWithLifecycle(initialValue = null)
+    val ledger by dao.observeLedger().collectAsStateWithLifecycle(initialValue = null)
+    val walks by dao.observeWalks().collectAsStateWithLifecycle(initialValue = null)
     val fogVersion by container.fog.version.collectAsStateWithLifecycle()
     val minute = rememberNow(60_000)
     val data = remember(days, finds, ledger, walks, fogVersion, settings, minute / 60_000) {
         val fog = container.fog
-        GameData(settings, days.orEmpty(), finds, ledger, walks, fog.size, fog.areaM2, fog.sectors(), System.currentTimeMillis())
+        GameData(settings, days.orEmpty(), finds.orEmpty(), ledger.orEmpty(), walks.orEmpty(), fog.size, fog.areaM2, fog.sectors(), System.currentTimeMillis())
     }
 
     // Onboarding finished elsewhere (the demo seed, a restored backup) skips the welcome.
@@ -147,12 +151,21 @@ fun FogwalkRoot(openRoute: MutableStateFlow<String?>, settings: Settings) {
         if (settings.onboarded && !settings.storySeen && nav.currentDestination?.route != "story") nav.navigate("story") { launchSingleTop = true }
     }
 
+    // The screen stays on during a walk, for those who asked for it (#123).
+    val view = LocalView.current
+    val awake = settings.keepScreen && settings.walking
+    DisposableEffect(view, awake) {
+        view.keepScreenOn = awake
+        onDispose { view.keepScreenOn = false }
+    }
+
     val requested by openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(requested, settings.onboarded) {
         if (requested == null || !settings.onboarded) return@LaunchedEffect
         nav.popBackStack("main", inclusive = false)
         tab = when (requested) {
             "quests" -> Tab.QUESTS
+            "treasury" -> Tab.TREASURY
             "chronicle", "deeds", "walks", "hoard" -> Tab.JOURNAL
             else -> Tab.MAP
         }
@@ -204,7 +217,10 @@ fun FogwalkRoot(openRoute: MutableStateFlow<String?>, settings: Settings) {
         }
     }
 
-    if (settings.onboarded && settings.storySeen && days != null) Celebrations(data)
+    // Only once everything is read: days without the ledger look like a road whose stations were never claimed,
+    // and the last one flashed up at every start (#163).
+    val loaded = days != null && finds != null && ledger != null && walks != null
+    if (settings.onboarded && settings.storySeen && loaded) Celebrations(data)
 }
 
 /** Chests, new badges, a new level and finished relic sets, each shown once. */
@@ -219,6 +235,9 @@ private fun Celebrations(data: GameData) {
     val race = data.ledger.lastOrNull { it.ref.startsWith("race:") && it.ref !in s.seenBadges }
     val starUps = data.ledger.filter { it.ref.startsWith("star:") && it.ref !in s.seenBadges }
     val banners = data.ledger.filter { it.ref.startsWith("arms:") && it.ref !in s.seenBadges }
+    val oldDeeds = if (Badges.OLD_TOLD in s.seenBadges || Badges.OLD_PAID !in s.seenBadges) emptyList()
+        else data.ledger.filter { it.ref.startsWith("deed:") && it.xp == 0 }
+    val oldLevels = oldDeeds.firstOrNull()?.at.let { at -> data.ledger.filter { it.at == at && it.ref.startsWith("lvlg:") } }
     // The shrine just reached, shown big like a chest (#52): "day|KIND|gift".
     val shrine = s.shrineNews.split("|").takeIf { it.size == 3 }?.let { p ->
         runCatching { ShrineKind.valueOf(p[1]) }.getOrNull()?.let { it to (p[2].toIntOrNull() ?: -1) }
@@ -251,7 +270,10 @@ private fun Celebrations(data: GameData) {
                 },
             ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + race.ref) } } }
         }
-        chest != null -> ChestDialog(chest, data.relics, data.finds.count { it.relic.isNotEmpty() && it.relic == chest.relic && it.at <= chest.at }, data.settings.look(app.fogwalk.domain.Looks.Kind.BURST)) {
+        chest != null -> ChestDialog(chest, data.relics, data.finds.count { it.relic.isNotEmpty() && it.relic == chest.relic && it.at <= chest.at }, data.settings.look(app.fogwalk.domain.Looks.Kind.BURST),
+            keys = s.bag["key"] ?: 0, keyed = app.fogwalk.domain.Workshop.keyedRef(chest.key) in data.claimed,
+            onKey = { container.scope.launch { container.explorer.keyChest(chest.key) } },
+        ) {
             container.scope.launch { container.db.dao().markSeen(chest.key) }
         }
         shrine != null -> {
@@ -337,6 +359,15 @@ private fun Celebrations(data: GameData) {
                     if (banners.size > 1) "\n" + stringResource(R.string.badge_more, banners.size - 1) else "",
             ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + banners.map { b -> b.ref }) } } }
         }
+        // Gold for the deeds done before deeds gave anything (#168), told once.
+        oldDeeds.isNotEmpty() -> CelebrateDialog(
+            data = data, share = false,
+            icon = Icons.Rounded.MilitaryTech, color = U.c.gold, soft = U.c.goldSoft,
+            eyebrow = stringResource(R.string.door_deeds),
+            title = stringResource(R.string.deeds_old_title),
+            text = stringResource(R.string.deeds_old_text, oldDeeds.size, oldDeeds.sumOf { it.coins }) +
+                if (oldLevels.isNotEmpty()) "\n\n" + stringResource(R.string.levels_old_text, oldLevels.sumOf { it.coins }, oldLevels.sumOf { app.fogwalk.domain.Shards.inRef(it.ref) }) else "",
+        ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + Badges.OLD_TOLD) } } }
         fresh.isNotEmpty() -> {
             val b = fresh.last()
             val (color, soft) = badgeColor(b)
@@ -345,20 +376,25 @@ private fun Celebrations(data: GameData) {
                 icon = badgeIcon(b), color = color, soft = soft,
                 eyebrow = stringResource(R.string.badge_unlocked),
                 title = c.badgeTitle(b.id),
-                text = c.badgeText(b, app.fogwalk.ui.imperialUnits()) + if (fresh.size > 1) "\n" + stringResource(R.string.badge_more, fresh.size - 1) else "",
-            ) { container.scope.launch { container.settings.update { it.copy(seenBadges = it.seenBadges + fresh.map { f -> f.id }) } } }
+                text = c.badgeText(b, app.fogwalk.ui.imperialUnits()) + (if (fresh.size > 1) "\n" + stringResource(R.string.badge_more, fresh.size - 1) else "") +
+                    "\n\n" + stringResource(R.string.deed_gives, fresh.sumOf { it.coins }, fresh.sumOf { it.xp }),
+            ) { container.scope.launch { container.explorer.claimDeeds(fresh); container.settings.update { it.copy(seenBadges = it.seenBadges + fresh.map { f -> f.id }) } } }
         }
         data.level > s.levelSeen -> CelebrateDialog(
             data = data,
             icon = Icons.Rounded.Map, color = U.c.accent, soft = U.c.accentSoft,
             eyebrow = stringResource(R.string.level_up),
             title = stringResource(R.string.level_n, data.level) + " · " + c.rank(Levels.rank(data.level)),
-            text = stringResource(R.string.level_up_text, (s.levelSeen + 1..data.level).sumOf { Levels.reward(it) }),
+            text = stringResource(R.string.level_up_text, (s.levelSeen + 1..data.level).sumOf { Levels.reward(it) }) +
+                (s.levelSeen + 1..data.level).mapNotNull { l -> Levels.gift(l)?.let { l to it } }.map { (l, g) ->
+                    "\n\n" + stringResource(if (g.relic) R.string.level_gift_great else R.string.level_gift, l, g.coins, g.shards)
+                }.joinToString(""),
         ) {
             val level = data.level
             container.scope.launch {
                 val now = System.currentTimeMillis()
                 for (l in s.levelSeen + 1..level) container.db.dao().grant(Entry("lvl:$l", now, Levels.reward(l), 0))
+                container.explorer.claimLevels(level)
                 container.settings.update { it.copy(levelSeen = level) }
             }
         }
